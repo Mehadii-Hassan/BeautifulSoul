@@ -3,6 +3,7 @@
 
   var SESSION_KEY = 'bs_session';
   var THEME_KEY = 'bs_theme';
+  var GENDER_KEY = 'bs_gender';
 
   var socket = null;
   var sessionKey = '';
@@ -25,6 +26,8 @@
   var callSeconds = 0;
   var callInterval = null;
   var iceGraceTimer = null;
+  var lastWant = null;
+  var pendingFind = null;
 
   function el(id) {
     return document.getElementById(id);
@@ -169,6 +172,24 @@
     }
   }
 
+  function pinChatBottom() {
+    var area = byId('chatArea');
+    if (!area) return;
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function setupViewportPin() {
+    var vv = window.visualViewport;
+    if (vv && typeof vv.addEventListener === 'function') {
+      vv.addEventListener('resize', pinChatBottom);
+      vv.addEventListener('scroll', pinChatBottom);
+    } else {
+      window.addEventListener('resize', pinChatBottom);
+    }
+    var input = byId('msgInput');
+    if (input) input.addEventListener('focus', pinChatBottom);
+  }
+
   function appendBubble(text, mine) {
     var area = byId('chatArea');
     if (!area) return;
@@ -176,7 +197,7 @@
     b.className = 'bubble ' + (mine ? 'mine' : 'theirs');
     b.textContent = text;
     area.appendChild(b);
-    area.scrollTop = area.scrollHeight;
+    pinChatBottom();
   }
 
   function stopTypingSend() {
@@ -287,8 +308,7 @@
     if (notice) notice.textContent = (p && p.notice) || 'You are temporarily blocked';
     var overlay = byId('banOverlay');
     if (overlay) overlay.classList.add('visible');
-    var find = byId('findBtn');
-    if (find) find.disabled = true;
+    setFindDisabled(true);
     if (banInterval) { clearInterval(banInterval); banInterval = null; }
     var tick = function () {
       var left = bannedUntil - Date.now();
@@ -298,8 +318,7 @@
         bannedUntil = 0;
         var ov = byId('banOverlay');
         if (ov) ov.classList.remove('visible');
-        var fb = byId('findBtn');
-        if (fb) fb.disabled = false;
+        setFindDisabled(false);
         if (appState !== 'paired') setState('idle');
         return;
       }
@@ -580,16 +599,99 @@
     }
   }
 
-  function onFind() {
+  function getSelfGender() {
+    try {
+      var g = localStorage.getItem(GENDER_KEY);
+      if (g === 'male' || g === 'female') return g;
+    } catch (e) {}
+    return null;
+  }
+
+  function setSelfGender(g) {
+    if (g !== 'male' && g !== 'female') return;
+    try { localStorage.setItem(GENDER_KEY, g); } catch (e) {}
+    updateSelfGenderUI();
+  }
+
+  function updateSelfGenderUI() {
+    var row = byId('selfGenderRow');
+    var label = byId('selfGenderLabel');
+    var g = getSelfGender();
+    if (label) label.textContent = g === 'male' ? 'Male' : (g === 'female' ? 'Female' : '\u2014');
+    if (row) row.hidden = !g;
+  }
+
+  function setSearchLabel(want) {
+    var label = byId('searchLabel');
+    if (!label) {
+      var section = byId('state-searching');
+      if (section) label = section.querySelector('.search-label');
+    }
+    if (!label) return;
+    label.textContent = want === 'male' ? 'Looking for a Male Soul\u2026' : 'Looking for a Female Soul\u2026';
+  }
+
+  function setFindDisabled(disabled) {
+    var ids = ['findBtn', 'findMaleBtn', 'findFemaleBtn'];
+    for (var i = 0; i < ids.length; i++) {
+      var b = byId(ids[i]);
+      if (b) b.disabled = !!disabled;
+    }
+  }
+
+  function openGenderModal() {
+    var modal = byId('genderModal');
+    if (modal) modal.classList.add('visible');
+  }
+
+  function closeGenderModal() {
+    var modal = byId('genderModal');
+    if (modal) modal.classList.remove('visible');
+  }
+
+  function chooseGender(g) {
+    if (g !== 'male' && g !== 'female') return;
+    setSelfGender(g);
+    closeGenderModal();
+    var want = pendingFind;
+    pendingFind = null;
+    if (want === 'male' || want === 'female') onFind(want);
+  }
+
+  function startFind(want) {
+    autoFind = false;
+    lastWant = want;
+    var self = getSelfGender();
+    if (self !== 'male' && self !== 'female') return;
+    if (!ensureSocket() || !socket) return;
+    setSearchLabel(want);
+    setState('searching');
+    socket.emit('find', { want: want, self: self });
+  }
+
+  function emitFind() {
+    if (!socket) return;
+    var self = getSelfGender();
+    if (self !== 'male' && self !== 'female') return;
+    var want = (lastWant === 'male' || lastWant === 'female') ? lastWant : (Math.random() < 0.5 ? 'male' : 'female');
+    lastWant = want;
+    setSearchLabel(want);
+    socket.emit('find', { want: want, self: self });
+  }
+
+  function onFind(want) {
     if (bannedUntil > Date.now()) {
       toast('You are blocked \u2014 try again when the time is up');
       return;
     }
     if (appState === 'paired' || appState === 'searching') return;
-    autoFind = false;
-    if (!ensureSocket()) return;
-    setState('searching');
-    socket.emit('find');
+    if (want !== 'male' && want !== 'female') return;
+    if (!getSelfGender()) {
+      pendingFind = want;
+      openGenderModal();
+      return;
+    }
+    startFind(want);
   }
 
   function onCancel(e) {
@@ -611,7 +713,9 @@
     autoFind = true;
     resetTypingState();
     setState('searching');
-    if (socket) socket.emit('skip', { roomId: rid });
+    if (!socket) return;
+    socket.emit('skip', { roomId: rid });
+    emitFind();
   }
 
   function ensureSocket() {
@@ -635,6 +739,7 @@
     });
     socket.on('searching', function () {
       if (appState === 'paired' && roomId) return;
+      if (lastWant) setSearchLabel(lastWant);
       setState('searching');
     });
     socket.on('paired', function (p) {
@@ -679,7 +784,7 @@
       autoFind = false;
       if (wasAuto && socket) {
         setState('searching');
-        socket.emit('find');
+        emitFind();
       } else {
         setState('idle');
         toast('Beautiful Soul left');
@@ -749,8 +854,31 @@
   }
 
   function bindUI() {
-    var find = byId('findBtn');
-    if (find) find.addEventListener('click', onFind);
+    var findMale = byId('findMaleBtn');
+    if (findMale) findMale.addEventListener('click', function () { onFind('male'); });
+    var findFemale = byId('findFemaleBtn');
+    if (findFemale) findFemale.addEventListener('click', function () { onFind('female'); });
+    var genderMaleBtn = byId('genderMale');
+    if (genderMaleBtn) genderMaleBtn.addEventListener('click', function () { chooseGender('male'); });
+    var genderFemaleBtn = byId('genderFemale');
+    if (genderFemaleBtn) genderFemaleBtn.addEventListener('click', function () { chooseGender('female'); });
+    var genderModal = byId('genderModal');
+    if (genderModal) {
+      genderModal.addEventListener('click', function (e) {
+        if (e.target === genderModal) {
+          pendingFind = null;
+          closeGenderModal();
+        }
+      });
+    }
+    var changeGender = byId('changeGenderLink');
+    if (changeGender) {
+      changeGender.addEventListener('click', function (e) {
+        e.preventDefault();
+        pendingFind = null;
+        openGenderModal();
+      });
+    }
     var cancel = byId('cancelFind', 'cancelBtn');
     if (cancel) cancel.addEventListener('click', onCancel);
     var next = byId('nextBtn');
@@ -815,7 +943,11 @@
         if (e.target === rulesModal) closeRules();
       });
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' || e.keyCode === 27) closeRules();
+        if (e.key === 'Escape' || e.keyCode === 27) {
+          closeRules();
+          pendingFind = null;
+          closeGenderModal();
+        }
       });
     }
     typingStripEl();
@@ -826,6 +958,8 @@
     sessionKey = getSessionKey();
     initTheme();
     bindUI();
+    updateSelfGenderUI();
+    setupViewportPin();
     ensureSocket();
     fetchOnline();
     setInterval(fetchOnline, 15000);

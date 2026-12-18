@@ -118,13 +118,13 @@ async function main() {
   const B = await connectClient('sessB5678', '10.0.0.2');
   B.sessionKeyLabel = 'B';
   const searchingP = waitFor(A, 'searching');
-  A.emit('find');
+  A.emit('find', { self: 'male', want: 'female' });
   const searching = await searchingP;
   assertCond('1. A find -> searching with position', searching && typeof searching.position === 'number', JSON.stringify(searching));
 
   const pairA = waitFor(A, 'paired');
   const pairB = waitFor(B, 'paired');
-  B.emit('find');
+  B.emit('find', { self: 'female', want: 'male' });
   const [pA, pB] = await Promise.all([pairA, pairB]);
   assertCond('1. both paired with same roomId', pA && pB && pA.roomId === pB.roomId && typeof pA.roomId === 'string', 'A=' + JSON.stringify(pA) + ' B=' + JSON.stringify(pB));
   const roomId = pA.roomId;
@@ -181,7 +181,7 @@ async function main() {
 
   // (5) B tries find -> banned again
   const findBannedP = waitFor(B, 'banned');
-  B.emit('find');
+  B.emit('find', { self: 'female', want: 'male' });
   const findBanned = await findBannedP;
   assertCond('5. B find after report -> banned again', findBanned && typeof findBanned.until === 'number' && findBanned.until > Date.now() && findBanned.notice === 'You are temporarily blocked due to abusive language or a report', JSON.stringify(findBanned));
 
@@ -211,8 +211,8 @@ async function main() {
   C.sessionKeyLabel = 'C';
   const pairAP = waitFor(A, 'paired');
   const pairCP = waitFor(C, 'paired');
-  A.emit('find');
-  C.emit('find');
+  A.emit('find', { self: 'male', want: 'female' });
+  C.emit('find', { self: 'female', want: 'male' });
   const [pA2, pC2] = await Promise.all([pairAP, pairCP]);
   assertCond('7. A+C paired same roomId after report', pA2 && pC2 && pA2.roomId === pC2.roomId, 'A=' + JSON.stringify(pA2) + ' C=' + JSON.stringify(pC2));
   const roomId2 = pA2.roomId;
@@ -243,8 +243,8 @@ async function main() {
   // (10) abuse message -> banned + partner-left
   const pairAP2 = waitFor(A, 'paired');
   const pairCP2 = waitFor(C, 'paired');
-  A.emit('find');
-  C.emit('find');
+  A.emit('find', { self: 'male', want: 'female' });
+  C.emit('find', { self: 'female', want: 'male' });
   const [pA3, pC3] = await Promise.all([pairAP2, pairCP2]);
   assertCond('10a. A+C paired again', pA3 && pC3 && pA3.roomId === pC3.roomId, 'A=' + JSON.stringify(pA3) + ' C=' + JSON.stringify(pC3));
   const roomId3 = pA3.roomId;
@@ -267,7 +267,7 @@ async function main() {
   const A2 = await connectClient('sessA1234', '10.0.0.1');
   A2.sessionKeyLabel = 'A2';
   const bannedAgainP = waitFor(A2, 'banned');
-  A2.emit('find');
+  A2.emit('find', { self: 'male', want: 'female' });
   const bannedAgain = await bannedAgainP;
   assertCond('11. A reconnect + find -> banned again', bannedAgain && typeof bannedAgain.until === 'number' && bannedAgain.until > Date.now() && bannedAgain.notice === 'You are temporarily blocked due to abusive language or a report', JSON.stringify(bannedAgain));
 
@@ -280,7 +280,40 @@ async function main() {
     JSON.stringify(onlineBody)
   );
 
-  [A2, B, C].forEach((s) => s.disconnect());
+  // (13) gender matching: mismatched wants never pair; valid cross pair does
+  const M1 = await connectClient('sessM1111', '10.0.1.1');
+  M1.sessionKeyLabel = 'M1';
+  const F1 = await connectClient('sessF2222', '10.0.1.2');
+  F1.sessionKeyLabel = 'F1';
+  const F2 = await connectClient('sessF3333', '10.0.1.3');
+  F2.sessionKeyLabel = 'F2';
+
+  const searchM1 = waitFor(M1, 'searching');
+  M1.emit('find', { self: 'male', want: 'female' });
+  const sM1 = await searchM1;
+  assertCond('13a. M1 (male, wants female) -> searching', sM1 && typeof sM1.position === 'number', JSON.stringify(sM1));
+
+  let pairedM1 = false;
+  let pairedF1 = false;
+  M1.on('paired', () => { pairedM1 = true; });
+  F1.on('paired', () => { pairedF1 = true; });
+  const searchF1 = waitFor(F1, 'searching');
+  F1.emit('find', { self: 'female', want: 'female' });
+  const sF1 = await searchF1;
+  assertCond('13b. F1 (female, wants female) -> searching, not paired with M1', sF1 && typeof sF1.position === 'number', JSON.stringify(sF1));
+  await sleep(700);
+  assertCond('13c. mismatched preferences stay searching (no paired within 700ms)', !pairedM1 && !pairedF1, 'M1paired=' + pairedM1 + ' F1paired=' + pairedF1);
+
+  const pairM1 = waitFor(M1, 'paired');
+  const pairF2 = waitFor(F2, 'paired');
+  F2.emit('find', { self: 'female', want: 'male' });
+  const [pM1, pF2] = await Promise.all([pairM1, pairF2]);
+  assertCond('13d. cross pair works: M1 (male, wants female) + F2 (female, wants male)', pM1 && pF2 && pM1.roomId === pF2.roomId, 'M1=' + JSON.stringify(pM1) + ' F2=' + JSON.stringify(pF2));
+
+  const leftF2 = waitFor(F2, 'partner-left');
+  M1.emit('skip', { roomId: pM1.roomId });
+  await leftF2;
+  [A2, B, C, M1, F1, F2].forEach((s) => s.disconnect());
   await sleep(100);
 
   const serverExited = new Promise((resolve) => server.once('exit', (code) => resolve(code)));

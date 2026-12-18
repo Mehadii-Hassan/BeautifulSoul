@@ -859,6 +859,7 @@ button { font-family: inherit; }
   .online-pill { padding: 4px 9px; font-size: 12px; }
   .stage { padding: 20px 14px 36px; }
   .big-btn { width: 152px; height: 152px; font-size: 19px; }
+  .hero-cta { gap: 10px; }
   .chat-area { height: 300px; padding: 12px; }
   .chat-input input { font-size: 16px; }
   .bubble { max-width: 86%; }
@@ -867,6 +868,47 @@ button { font-family: inherit; }
   .btn-next { padding: 8px 12px; font-size: 12.5px; }
   .typing-strip { font-size: 12.5px; }
   .ban-timer { font-size: 44px; }
+}
+
+@media (max-width: 640px) {
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .bs-header {
+    position: relative;
+    flex: none;
+  }
+
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    padding: 18px 14px 10px;
+  }
+
+  .footer {
+    flex: none;
+    padding: 12px 16px 14px;
+  }
+
+  #state-paired.visible {
+    flex: 1 1 auto;
+    margin-block: 0;
+    min-height: 0;
+  }
+
+  .chat-area {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
 }
 
 @media (min-width: 900px) {
@@ -1266,6 +1308,43 @@ button { font-family: inherit; }
   border-radius: 50%;
   background: var(--green);
   animation: bs-glow 2.4s ease-in-out infinite;
+}
+
+.hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.hero-cta .big-btn { margin-top: 0; }
+
+.self-gender {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.self-gender .link { font-size: 13px; }
+
+.gender-card { width: min(420px, 100%); }
+
+.gender-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gender-btn {
+  padding: 10px 24px;
+  font-size: 14.5px;
 }
 
 .hero-online .js-online {

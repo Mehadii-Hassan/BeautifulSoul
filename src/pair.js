@@ -33,11 +33,23 @@ function createPairNamespace(io) {
     return idx !== -1;
   }
 
-  function popWaiting(excludeSocketId) {
-    while (waitingQueue.length) {
-      const candidate = waitingQueue.shift();
-      if (candidate.socketId === excludeSocketId) continue;
-      if (liveSocket(candidate.socketId)) return candidate.socketId;
+  function popMatching(excludeSocketId, want, selfGender) {
+    let i = 0;
+    while (i < waitingQueue.length) {
+      const entry = waitingQueue[i];
+      if (entry.socketId === excludeSocketId || entry.want !== selfGender) {
+        i += 1;
+        continue;
+      }
+      waitingQueue.splice(i, 1);
+      const sock = liveSocket(entry.socketId);
+      if (!sock) continue;
+      if (sock.data.gender !== want) {
+        waitingQueue.splice(i, 0, entry);
+        i += 1;
+        continue;
+      }
+      return entry.socketId;
     }
     return null;
   }
@@ -77,7 +89,12 @@ function createPairNamespace(io) {
     } catch (e) {}
     emitOnline();
 
-    socket.on('find', () => {
+    socket.on('find', (payload) => {
+      const body = payload || {};
+      const want = body.want;
+      const self = body.self;
+      if ((want !== 'male' && want !== 'female') || (self !== 'male' && self !== 'female')) return;
+      socket.data.gender = self;
       const { sessionKey, ip } = socket.data;
       const ban = bans.check({ sessionKey, ip });
       if (ban.banned) {
@@ -89,11 +106,11 @@ function createPairNamespace(io) {
       }
       if (roomOf.has(socket.id) || removeFromQueue(socket.id)) return;
 
-      const partnerId = popWaiting(socket.id);
+      const partnerId = popMatching(socket.id, want, socket.data.gender);
       if (partnerId) {
         const partner = liveSocket(partnerId);
         if (!partner) {
-          waitingQueue.push({ socketId: socket.id, joinedAt: Date.now() });
+          waitingQueue.push({ socketId: socket.id, joinedAt: Date.now(), want });
           socket.emit('searching', { position: waitingQueue.length });
           return;
         }
@@ -108,7 +125,7 @@ function createPairNamespace(io) {
         partner.emit('paired', { roomId });
         emitOnline();
       } else {
-        waitingQueue.push({ socketId: socket.id, joinedAt: Date.now() });
+        waitingQueue.push({ socketId: socket.id, joinedAt: Date.now(), want });
         socket.emit('searching', { position: waitingQueue.length });
       }
     });

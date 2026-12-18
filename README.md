@@ -1,6 +1,6 @@
 # 💚 Beautiful Soul — Voice & text chat with a random stranger, no login
 
-**Beautiful Soul** is an anonymous chat + voice platform. The idea in one line: **no login, no registration — open the site, hit "Find a BeautifulSoul", and you are instantly paired with someone new.**
+**Beautiful Soul** is an anonymous chat + voice platform. The idea in one line: **no login, no registration — open the site, hit "Male Soul" or "Female Soul" (who you want to talk to), and you are instantly paired with someone new.**
 
 > An anonymous, login-free platform where two random people get paired instantly — text chat plus real-time voice calls over WebRTC (peer-to-peer). No names, no accounts, no phone numbers. When you are done, hit **⏭ Next Beautiful Soul** and meet someone else.
 
@@ -9,7 +9,9 @@
 ## ✨ Concept
 
 - **No login/registration** — you are simply there when the page opens. On first visit the browser generates a random anonymous session key (32-hex) stored in `localStorage`; that is your only "identity".
-- **Instant pairing** — hitting "Find a BeautifulSoul" puts you in the server's waiting queue; if someone else is waiting, you are both placed into a private room immediately.
+- **Instant pairing, your type only** — hitting **Male Soul** or **Female Soul** puts you in the server's waiting queue with the gender you picked; you are only paired with someone whose gender matches what you asked for (and whose ask matches your gender). Non-matching waiting users simply stay in the queue until a compatible person joins.
+- **Gender matching** — the two hero buttons pick the gender of the partner you **want**. The first time, a small "Before we start" modal asks your own gender (**I am Male / I am Female**); it is stored once in `localStorage` (`bs_gender`) and a muted "You are: Male — change" control on the hero lets you change it anytime. The searching label reflects your pick ("Looking for a Male Soul…"). Matching is strict both ways: A (male, wants female) only pairs with B (female, wants male).
+
 - **Text chat + voice calls** — text is real-time over socket.io; voice calls are **WebRTC P2P** (mic audio flows directly between the two browsers, not through the server) — the server only relays the signaling messages (offer/answer/candidates) needed to set up the connection.
 - **⏭ Next Beautiful Soul button** — leaves the current partner and instantly starts searching for someone new; on the other side, the partner sees "Beautiful Soul left" and returns to idle.
 - **Anonymous session** — when the pair breaks or a tab closes, nothing is kept; coming back in the same browser resumes the same session key (it exists only so ban counting works).
@@ -31,8 +33,8 @@ npm start     # → http://localhost:3000
 
 ### (a) Two windows on the same PC
 
-1. **Window 1:** `http://localhost:3000` → hit **Find a BeautifulSoul** → you should see "Looking for someone…".
-2. **Window 2:** do the same → both windows pair instantly (the online count in the header shows 2).
+1. **Window 1:** `http://localhost:3000` → hit **Male Soul** or **Female Soul** → the first time a small modal asks "I am Male / I am Female" (pick what *you* are) → you should see "Looking for a Male Soul…"/"Looking for a Female Soul…".
+2. **Window 2:** do the same with the **opposite** button (one picks Male Soul, the other Female Soul, and each picked what the other *is*) → both windows pair instantly (the online count in the header shows 2). Two users who both want the same gender stay searching — strict matching.
 3. **Text chat** should work properly — test messages and the typing indicator on both sides.
 4. **Voice:** click the 🎙️ voice button in one window → an incoming call modal appears in the other → **Accept** and they connect.
 5. ⚠️ **Warning:** two windows on the same PC share the same mic, so voice will **echo/feedback** — this is not a bug. Use headphones to check whether voice works, or use method (b) below with two devices.
@@ -63,7 +65,7 @@ If you type an abusive word (any word from `data/abuse-words.txt`) in a message,
 
 ```bash
 node test/moderation.test.js   # 36 pass — abuse words, normalize, contact block, ban ladder
-node test/pair.test.js         # 23 pass — boots the whole server+DB and runs the full pair/voice/report flow
+node test/pair.test.js         # 27 pass — boots the whole server+DB and runs the full pair/voice/report/gender-matching flow
 ```
 
 ---
@@ -136,7 +138,6 @@ pc = new RTCPeerConnection({
 
 ## 🗺️ Roadmap
 
-- **Gender/interest filter** — choose who you want to be paired with (optional).
 - **1:1 voice-only mode** — pair by voice first (text disabled).
 - **Report moderation queue** — sort reports for human review + admin panel.
 - **Captcha** — light rate-limit/captcha before Find (to stop spam/bots).
@@ -166,7 +167,7 @@ beautiful-soul/
 │   └── abuse-words.txt     # moderation word list (hot-reload)
 └── test/
     ├── moderation.test.js  # 36 checks
-    └── pair.test.js        # 23 checks — E2E (server + DB + socket.io-client)
+    └── pair.test.js        # 27 checks — E2E (server + DB + socket.io-client)
 ```
 
 ---

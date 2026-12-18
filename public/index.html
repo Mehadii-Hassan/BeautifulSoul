@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Beautiful Soul — Voice chat with a Beautiful Soul</title>
   <meta name="description" content="Voice chat and text with a new Beautiful Soul — no name, no login, totally private. 18+ • Be respectful • Abusive language is auto-blocked.">
   <meta property="og:type" content="website">
@@ -63,15 +63,24 @@
             <span class="js-online">—</span>
             <span>BeautifulSouls online now</span>
           </p>
-          <button type="button" class="big-btn" id="findBtn">Find a BeautifulSoul</button>
+          <div class="hero-cta">
+            <button type="button" class="big-btn" id="findMaleBtn">Male Soul</button>
+            <button type="button" class="big-btn" id="findFemaleBtn">Female Soul</button>
+          </div>
           <button type="button" class="rules-btn" id="rulesBtn" aria-haspopup="dialog" aria-controls="rulesModal">Rules</button>
+          <p class="self-gender" id="selfGenderRow" hidden>
+            <span>You are:</span>
+            <span id="selfGenderLabel">&mdash;</span>
+            <span aria-hidden="true">&mdash;</span>
+            <a class="link" id="changeGenderLink" href="#">change</a>
+          </p>
         </div>
       </div>
     </section>
 
     <section id="state-searching" class="state">
       <div class="search-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p class="search-label">Looking for someone…</p>
+      <p class="search-label" id="searchLabel">Looking for someone…</p>
       <a class="link" id="cancelBtn" href="#">Cancel</a>
     </section>
 
@@ -191,6 +200,16 @@
     </div>
   </div>
 
+  <div class="rules-modal" id="genderModal" role="dialog" aria-modal="true" aria-label="Before we start">
+    <div class="rules-card gender-card">
+      <h2 class="rules-title">Before we start</h2>
+      <p class="muted">Pick what you are so we can match you with the right Beautiful Soul.</p>
+      <div class="gender-actions">
+        <button type="button" class="rules-btn gender-btn" id="genderMale">I am Male</button>
+        <button type="button" class="rules-btn gender-btn" id="genderFemale">I am Female</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer class="footer">
