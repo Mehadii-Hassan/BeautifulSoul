@@ -26,7 +26,7 @@
         radial-gradient(340px 190px at 50% -30%, var(--accent-soft), transparent 70%),
         var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
       box-shadow: var(--shadow);
       animation: gate-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -133,7 +133,7 @@
       padding: 15px 16px 13px;
       background: linear-gradient(165deg, var(--card-2), var(--card) 65%);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
       box-shadow: var(--shadow-sm);
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
@@ -147,7 +147,7 @@
       background: linear-gradient(90deg, #f472b6, var(--accent-deep));
       opacity: 0.5;
     }
-    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow); }
     .stat-label {
       display: flex;
       align-items: center;
@@ -173,7 +173,7 @@
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
       margin-bottom: 20px;
       box-shadow: var(--shadow-sm);
       overflow-x: auto;
@@ -193,6 +193,7 @@
       letter-spacing: 0.8px;
       box-shadow: 0 1px 0 var(--border-strong);
     }
+    .admin-table tbody tr { transition: background 0.15s ease; }
     .admin-table tbody tr:nth-child(even) { background: rgba(124, 58, 237, 0.04); }
     .admin-table tbody tr:hover { background: var(--accent-soft); }
     .admin-table tbody tr:last-child td { border-bottom: none; }

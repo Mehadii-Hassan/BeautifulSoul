@@ -638,7 +638,7 @@
       resetTypingState();
       var label = byId('partnerLabel');
       if (!label) label = document.querySelector('.partner-label');
-      if (label) label.textContent = 'Beautiful Soul \u2022 Online';
+      if (label) label.textContent = 'Connected with a Beautiful Soul';
       var input = byId('msgInput');
       if (input) input.value = '';
       setState('paired');
