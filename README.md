@@ -105,6 +105,15 @@ pc = new RTCPeerConnection({
 
 - সার্ভার নিজে **stateless-ish** — মেমরিতে শুধু লাইভ queue/pairs; `data/bs.db` হারালেও শুধু পুরনো ban/report হারাবেন, অ্যাপ ঠিকঠাক চলবে।
 
+## 🛠️ Admin Dashboard (/admin)
+
+- Open **`/admin`** on your deployed site (for example `https://beautiful-soul.onrender.com/admin`) and enter the **ADMIN_KEY** when asked.
+- The key lives in **Render Dashboard → your service → Environment** — `render.yaml` auto-generates `ADMIN_KEY` on the first deploy, and Render shows its value there.
+- It shows: live online count, active pairs, totals (sessions, pairs, messages, calls, voice minutes, reports), the last 20 reports, currently active bans with remaining time, and the top 10 sessions by message count. The page auto-refreshes every 5 seconds.
+- Read-only and key-gated — the key is sent as an `x-admin-key` header and compared with a timing-safe hash on the server. Nothing identifying is exposed: session and ban keys are masked to their first 8 characters.
+
+---
+
 ---
 
 ## 🔒 Privacy Stance — গোপনীয়তার অবস্থান

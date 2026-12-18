@@ -1098,3 +1098,123 @@ button { font-family: inherit; }
   .mic-icon::after,
   .search-dots::after { animation: none !important; opacity: 0 !important; }
 }
+/* ---------- Hero landing (idle state) ---------- */
+
+.hero {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.hero-title {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-size: 56px;
+  font-size: clamp(42px, 9vw, 62px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.hero-title .accent {
+  background: linear-gradient(140deg, #34d399, var(--accent) 55%, var(--accent-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--accent);
+}
+
+.hero-sub {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 16.5px;
+  color: var(--text-dim);
+}
+
+.hero-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.hero-online {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: bs-glow 2.4s ease-in-out infinite;
+}
+
+.hero-online .js-online {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rules-grid {
+  width: 100%;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rule-card {
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.rule-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rule-card .rule-ico {
+  flex: none;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.rule-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .hero { gap: 14px; }
+  .hero-title { font-size: 38px; }
+  .hero-sub { font-size: 15px; }
+  .rules-grid { grid-template-columns: 1fr; gap: 10px; }
+}

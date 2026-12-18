@@ -102,8 +102,11 @@
   }
 
   function setOnline(n) {
+    var text = String(Number(n) || 0);
     var c = onlineCountEl();
-    if (c) c.textContent = String(Number(n) || 0);
+    if (c) c.textContent = text;
+    var nodes = document.querySelectorAll('.js-online');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = text;
   }
 
   function fetchOnline() {

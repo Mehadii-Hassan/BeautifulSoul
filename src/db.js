@@ -25,6 +25,19 @@ db.exec(`
     reason TEXT,
     created_at INTEGER
   );
+
+  CREATE TABLE IF NOT EXISTS stats (
+    key TEXT PRIMARY KEY,
+    value INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    session_key TEXT PRIMARY KEY,
+    first_seen INTEGER,
+    last_seen INTEGER,
+    msg_count INTEGER DEFAULT 0,
+    call_seconds INTEGER DEFAULT 0
+  );
 `);
 
 function run(sql, params = []) {
@@ -39,4 +52,50 @@ function all(sql, params = []) {
   return db.prepare(sql).all(...params);
 }
 
-module.exports = { db, run, get, all };
+function bumpStat(key, by = 1) {
+  try {
+    const raw = by === undefined || by === null ? 1 : by;
+    const n = Math.floor(Number(raw));
+    const inc = Number.isFinite(n) && n > 0 ? n : 0;
+    if (inc <= 0) return;
+    run(
+      `INSERT INTO stats (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = value + excluded.value`,
+      [key, inc]
+    );
+  } catch (e) {}
+}
+
+function getStat(key) {
+  try {
+    const row = get('SELECT value FROM stats WHERE key = ?', [key]);
+    const n = row ? Number(row.value) : 0;
+    return Number.isFinite(n) ? n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function upsertSession(sessionKey, deltas = {}) {
+  try {
+    if (typeof sessionKey !== 'string' || !sessionKey) return { inserted: false };
+    const now = Date.now();
+    const msgDelta = Math.max(0, Math.floor(Number(deltas.msgDelta) || 0));
+    const callSecondsDelta = Math.max(0, Math.floor(Number(deltas.callSecondsDelta) || 0));
+    const existing = get('SELECT session_key FROM sessions WHERE session_key = ?', [sessionKey]);
+    run(
+      `INSERT INTO sessions (session_key, first_seen, last_seen, msg_count, call_seconds)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(session_key) DO UPDATE SET
+         last_seen = excluded.last_seen,
+         msg_count = msg_count + excluded.msg_count,
+         call_seconds = call_seconds + excluded.call_seconds`,
+      [sessionKey, now, now, msgDelta, callSecondsDelta]
+    );
+    return { inserted: !existing };
+  } catch (e) {
+    return { inserted: false };
+  }
+}
+
+module.exports = { db, run, get, all, bumpStat, getStat, upsertSession };

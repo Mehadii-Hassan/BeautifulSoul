@@ -7,6 +7,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { Server } = require('socket.io');
 const { createPairNamespace } = require('./src/pair');
+const { all, getStat } = require('./src/db');
 
 const app = express();
 
@@ -55,6 +56,79 @@ io.use((socket, next) => {
 
 app.get('/api/online', (req, res) => {
   res.json({ online: io.engine.clientsCount, activePairs: pairState.getActivePairs() });
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+function sha256Str(s) {
+  return crypto.createHash('sha256').update(String(s), 'utf8').digest();
+}
+
+function maskKey(key) {
+  const s = String(key == null ? '' : key);
+  return s ? s.slice(0, 8) + '…' : s;
+}
+
+app.get('/api/admin/stats', (req, res) => {
+  const adminKey = process.env.ADMIN_KEY;
+  if (!adminKey) return res.status(503).json({ error: 'ADMIN_KEY not configured' });
+
+  const provided = typeof req.get('x-admin-key') === 'string' ? req.get('x-admin-key') : '';
+  let authed = false;
+  try {
+    authed = crypto.timingSafeEqual(sha256Str(provided), sha256Str(adminKey));
+  } catch (e) {
+    authed = false;
+  }
+  if (!authed) return res.status(403).json({ error: 'forbidden' });
+
+  const now = Date.now();
+  let activeBans = 0;
+  let topSessions = [];
+  let recentReports = [];
+  let activeBanRows = [];
+  try {
+    const banCountRows = all('SELECT COUNT(*) AS n FROM bans WHERE until > ?', [now]);
+    activeBans = banCountRows && banCountRows[0] ? Number(banCountRows[0].n) || 0 : 0;
+    topSessions = all(
+      'SELECT session_key, msg_count, call_seconds, first_seen, last_seen FROM sessions ORDER BY msg_count DESC, last_seen DESC LIMIT 10'
+    );
+    recentReports = all('SELECT id, reason, created_at FROM reports ORDER BY id DESC LIMIT 20');
+    activeBanRows = all('SELECT key, until, count FROM bans WHERE until > ? ORDER BY until DESC', [now]);
+  } catch (e) {}
+
+  res.json({
+    online: io.engine.clientsCount,
+    activePairs: pairState.getActivePairs(),
+    stats: {
+      total_sessions: getStat('total_sessions'),
+      total_pairs: getStat('total_pairs'),
+      total_messages: getStat('total_messages'),
+      total_calls: getStat('total_calls'),
+      total_voice_seconds: getStat('total_voice_seconds'),
+      total_reports: getStat('total_reports'),
+    },
+    activeBans,
+    sessions: topSessions.map((s) => ({
+      session_key: maskKey(s.session_key),
+      msg_count: Number(s.msg_count) || 0,
+      call_seconds: Number(s.call_seconds) || 0,
+      first_seen: Number(s.first_seen) || 0,
+      last_seen: Number(s.last_seen) || 0,
+    })),
+    reports: recentReports.map((r) => ({
+      id: r.id,
+      reason: r.reason,
+      created_at: Number(r.created_at) || 0,
+    })),
+    bans: activeBanRows.map((b) => ({
+      key: maskKey(b.key),
+      until: Number(b.until) || 0,
+      count: Number(b.count) || 0,
+    })),
+  });
 });
 
 const PORT = process.env.PORT || 3000;

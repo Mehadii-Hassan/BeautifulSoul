@@ -73,4 +73,27 @@ function applyFlat(sessionKey, ip, minutes, kind) {
   return { minutes: flatMinutes, until };
 }
 
-module.exports = { check, apply, applyFlat };
+function applyFlatSeconds(sessionKey, ip, seconds, kind) {
+  const now = Date.now();
+  const requested = Number(seconds);
+  const flatSeconds = Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : 5;
+  const until = now + flatSeconds * 1000;
+
+  const existing = get('SELECT count FROM bans WHERE key = ?', ['s:' + sessionKey]);
+  const count = existing && Number.isFinite(Number(existing.count)) ? Number(existing.count) : 0;
+
+  run(
+    `INSERT INTO bans (key, until, count, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET until = excluded.until, count = excluded.count, updated_at = excluded.updated_at`,
+    ['s:' + sessionKey, until, count, now]
+  );
+  run(
+    `INSERT INTO bans (key, until, count, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET until = excluded.until, count = excluded.count, updated_at = excluded.updated_at`,
+    ['ip:' + ip, until, 0, now]
+  );
+
+  return { seconds: flatSeconds, until };
+}
+
+module.exports = { check, apply, applyFlat, applyFlatSeconds };

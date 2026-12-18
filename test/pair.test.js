@@ -145,7 +145,7 @@ async function main() {
   const tA = await typingA;
   assertCond('3b. typing B->A relayed', tA && tA.roomId === roomId && tA.on === false, JSON.stringify(tA));
 
-  // (4) report: A reports B -> B flat-banned 5 min, pair closed
+  // (4) report: A reports B -> B flat-banned 5 sec, pair closed
   const orderSeen = [];
   const ordBanned = () => orderSeen.push('banned');
   const ordLeft = () => orderSeen.push('partner-left');
@@ -160,12 +160,12 @@ async function main() {
   B.off('partner-left', ordLeft);
 
   assertCond(
-    '4a. B banned via report: until ~= now+5min (+-2s), minutes=5, notice',
+    '4a. B banned via report: until ~= now+5s (+-2s), seconds=5, notice',
     bannedB &&
       typeof bannedB.until === 'number' &&
-      Math.abs(bannedB.until - (Date.now() + 5 * 60000)) < 2000 &&
-      bannedB.minutes === 5 &&
-      bannedB.notice === 'Someone reported you — you are blocked for 5 minutes',
+      Math.abs(bannedB.until - (Date.now() + 5 * 1000)) < 2000 &&
+      bannedB.seconds === 5 &&
+      bannedB.notice === 'Someone reported you — you are blocked for 5 seconds',
     JSON.stringify(bannedB)
   );
   assertCond(

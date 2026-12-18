@@ -3,15 +3,15 @@
 const crypto = require('node:crypto');
 const moderation = require('./moderation');
 const bans = require('./bans');
-const { run } = require('./db');
+const { run, bumpStat, upsertSession } = require('./db');
 
 const MAX_MSG_LEN = 1000;
 const MAX_REPORT_LEN = 300;
 const MAX_SIGNAL_LEN = 32768;
 
 const REPORT_DEFAULT_REASON = 'Abusive language';
-const REPORT_BAN_MINUTES = 5;
-const REPORT_BAN_NOTICE = 'Someone reported you — you are blocked for 5 minutes';
+const REPORT_BAN_SECONDS = 5;
+const REPORT_BAN_NOTICE = 'Someone reported you — you are blocked for 5 seconds';
 const REPORT_ACK_NOTICE = 'Report submitted — saved for review';
 
 function createPairNamespace(io) {
@@ -42,9 +42,25 @@ function createPairNamespace(io) {
     return null;
   }
 
+  function settleCallSeconds(pair) {
+    if (!pair || !pair.callStartAt) return;
+    const startedAt = pair.callStartAt;
+    pair.callStartAt = null;
+    try {
+      const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+      bumpStat('total_calls');
+      bumpStat('total_voice_seconds', seconds);
+      for (const sid of [pair.a, pair.b]) {
+        const sock = liveSocket(sid);
+        if (sock) upsertSession(sock.data.sessionKey, { callSecondsDelta: seconds });
+      }
+    } catch (e) {}
+  }
+
   function closePair(roomId) {
     const pair = pairs.get(roomId);
     if (!pair) return;
+    settleCallSeconds(pair);
     for (const sid of [pair.a, pair.b]) {
       roomOf.delete(sid);
       const sock = liveSocket(sid);
@@ -55,6 +71,10 @@ function createPairNamespace(io) {
   }
 
   io.on('connection', (socket) => {
+    try {
+      const created = upsertSession(socket.data.sessionKey);
+      if (created && created.inserted) bumpStat('total_sessions');
+    } catch (e) {}
     emitOnline();
 
     socket.on('find', () => {
@@ -83,6 +103,7 @@ function createPairNamespace(io) {
         pairs.set(roomId, { a: socket.id, b: partnerId });
         roomOf.set(socket.id, roomId);
         roomOf.set(partnerId, roomId);
+        bumpStat('total_pairs');
         socket.emit('paired', { roomId });
         partner.emit('paired', { roomId });
         emitOnline();
@@ -134,7 +155,11 @@ function createPairNamespace(io) {
 
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
-      if (partner) partner.emit('msg', { roomId, text, at: Date.now() });
+      if (partner) {
+        bumpStat('total_messages');
+        upsertSession(socket.data.sessionKey, { msgDelta: 1 });
+        partner.emit('msg', { roomId, text, at: Date.now() });
+      }
     });
 
     socket.on('typing', (payload) => {
@@ -165,7 +190,10 @@ function createPairNamespace(io) {
       if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
-      if (partner) partner.emit('voice-accepted', { roomId });
+      if (partner) {
+        partner.emit('voice-accepted', { roomId });
+        if (!pair.callStartAt) pair.callStartAt = Date.now();
+      }
     });
 
     socket.on('voice-decline', (payload) => {
@@ -185,6 +213,7 @@ function createPairNamespace(io) {
       if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
+      settleCallSeconds(pair);
       if (partner) partner.emit('voice-ended', { roomId });
     });
 
@@ -213,6 +242,8 @@ function createPairNamespace(io) {
       if (reason.length < 1) reason = REPORT_DEFAULT_REASON;
       if (reason.length > MAX_REPORT_LEN) return;
 
+      bumpStat('total_reports');
+
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
 
@@ -233,9 +264,9 @@ function createPairNamespace(io) {
         Date.now(),
       ]);
 
-      const { minutes, until } = bans.applyFlat(partner.data.sessionKey, partner.data.ip, REPORT_BAN_MINUTES, 'report');
+      const { seconds, until } = bans.applyFlatSeconds(partner.data.sessionKey, partner.data.ip, REPORT_BAN_SECONDS, 'report');
 
-      partner.emit('banned', { until, minutes, notice: REPORT_BAN_NOTICE });
+      partner.emit('banned', { until, seconds, notice: REPORT_BAN_NOTICE });
       closePair(roomId);
       partner.emit('partner-left', { roomId });
 

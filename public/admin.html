@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beautiful Soul &mdash; Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#141210">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <script>(function () { var t = 'dark'; try { if (localStorage.getItem('bs_theme') === 'light') t = 'light'; } catch (e) {} document.documentElement.setAttribute('data-theme', t); })();</script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-main { max-width: 1080px; margin: 0 auto; padding: 26px 16px 56px; }
+    .gate { display: flex; justify-content: center; padding-top: 9vh; }
+    .gate[hidden] { display: none; }
+    .gate-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 30px 28px; width: min(430px, 100%); }
+    .gate-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .gate-card p { margin: 0 0 18px; }
+    .gate-form { display: flex; gap: 10px; }
+    .gate-input { flex: 1; min-width: 0; background: var(--card-2); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--text); padding: 11px 13px; font-size: 15px; font-family: var(--font-mono); }
+    .gate-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .gate-error { color: var(--danger); margin: 14px 0 0; font-size: 14px; }
+    .updated { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; margin-bottom: 26px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+    .stat-label { display: block; color: var(--text-dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { display: block; font-size: 26px; font-weight: 700; line-height: 1.25; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; box-shadow: var(--shadow-sm); overflow-x: auto; }
+    .panel h2 { margin: 0 0 12px; font-size: 15.5px; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .admin-table th, .admin-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .admin-table tbody tr:last-child td { border-bottom: none; }
+    .admin-table th { color: var(--text-dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .admin-table td.mono { font-family: var(--font-mono); font-size: 13px; }
+    .admin-table td.wrap { white-space: normal; min-width: 180px; }
+    .admin-table .empty { color: var(--muted); }
+    .big-btn { cursor: pointer; }
+    @media (max-width: 560px) { .gate-form { flex-direction: column; } .stat-value { font-size: 22px; } }
+  </style>
+</head>
+<body>
+  <header class="bs-header">
+    <div class="bs-header-inner">
+      <div class="bs-brand">
+        <a class="brand-link" href="/">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bsHeart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0b8f6a"/></linearGradient></defs><path fill="url(#bsHeart)" d="M16 27.2C9.9 21.9 4 17 4 11.4 4 7.4 7.1 4.4 10.9 4.4c2 0 3.9.9 5.1 2.6a6.3 6.3 0 0 1 5.1-2.6c3.8 0 6.9 3 6.9 7 0 5.6-5.9 10.5-12 15.8Z"/></svg>
+          <span class="wordmark">Beautiful Soul</span>
+        </a>
+        <p class="tagline">Admin dashboard</p>
+      </div>
+      <div class="bs-header-actions">
+        <span class="online-pill" title="Online now">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="onlineCount">-</span>
+          <span class="pill-label">Online</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section id="gate" class="gate">
+      <div class="gate-card">
+        <h1>Admin access</h1>
+        <p class="muted">Enter the ADMIN_KEY to view the dashboard.</p>
+        <form id="gateForm" class="gate-form">
+          <input id="keyInput" class="gate-input" type="password" autocomplete="current-password" placeholder="ADMIN_KEY" aria-label="Admin key">
+          <button type="submit" class="big-btn" id="unlockBtn">Unlock</button>
+        </form>
+        <p class="gate-error" id="gateError" hidden></p>
+      </div>
+    </section>
+
+    <section id="dash" hidden>
+      <p class="updated" id="updatedAt"></p>
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-label">Online now</span><span class="stat-value" id="statOnline">-</span></div>
+        <div class="stat-card"><span class="stat-label">Active pairs</span><span class="stat-value" id="statPairs">-</span></div>
+        <div class="stat-card"><span class="stat-label">Total sessions</span><span class="stat-value" id="statSessions">-</span></div>
+        <div class="stat-card"><span class="stat-label">Total pairs</span><span class="stat-value" id="statTotalPairs">-</span></div>
+        <div class="stat-card"><span class="stat-label">Total messages</span><span class="stat-value" id="statMessages">-</span></div>
+        <div class="stat-card"><span class="stat-label">Total calls</span><span class="stat-value" id="statCalls">-</span></div>
+        <div class="stat-card"><span class="stat-label">Voice minutes</span><span class="stat-value" id="statVoiceMinutes">-</span></div>
+        <div class="stat-card"><span class="stat-label">Total reports</span><span class="stat-value" id="statReports">-</span></div>
+        <div class="stat-card"><span class="stat-label">Active bans</span><span class="stat-value" id="statBans">-</span></div>
+      </div>
+
+      <div class="panel">
+        <h2>Recent reports</h2>
+        <table class="admin-table">
+          <thead><tr><th>#</th><th>Reason</th><th>When</th></tr></thead>
+          <tbody id="reportsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Active bans</h2>
+        <table class="admin-table">
+          <thead><tr><th>Key</th><th>Remaining</th><th>Count</th><th>Until</th></tr></thead>
+          <tbody id="bansBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Top sessions by messages</h2>
+        <table class="admin-table">
+          <thead><tr><th>Session</th><th>Messages</th><th>Voice (min)</th><th>Last seen</th></tr></thead>
+          <tbody id="sessionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/admin.js" defer></script>
+</body>
+</html>

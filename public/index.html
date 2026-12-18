@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beautiful Soul — Talk by voice with someone new | No login</title>
+  <title>Beautiful Soul — Voice chat with a Beautiful Soul</title>
   <meta name="description" content="Voice chat and text with a new Beautiful Soul — no name, no login, totally private. 18+ • Be respectful • Abusive language is auto-blocked.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Beautiful Soul">
-  <meta property="og:title" content="Beautiful Soul — Talk by voice with someone new | No login">
+  <meta property="og:title" content="Beautiful Soul — Voice chat with a Beautiful Soul">
   <meta property="og:description" content="Voice chat and text with a new Beautiful Soul — no name, no login, totally private.">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary">
@@ -37,7 +37,7 @@
           <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bsHeart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0b8f6a"/></linearGradient></defs><path fill="url(#bsHeart)" d="M16 27.2C9.9 21.9 4 17 4 11.4 4 7.4 7.1 4.4 10.9 4.4c2 0 3.9.9 5.1 2.6a6.3 6.3 0 0 1 5.1-2.6c3.8 0 6.9 3 6.9 7 0 5.6-5.9 10.5-12 15.8Z"/></svg>
           <span class="wordmark">Beautiful Soul</span>
         </a>
-        <p class="tagline">Voice chat with someone new — no login needed</p>
+        <p class="tagline">Voice chat with a Beautiful Soul</p>
       </div>
       <div class="bs-header-actions">
         <span class="online-pill" id="onlinePill" title="Online now">
@@ -55,8 +55,52 @@
 
   <main class="stage">
     <section id="state-idle" class="state visible">
-      <button type="button" class="big-btn" id="findBtn">Find Someone</button>
-      <p class="muted">Talk with a Beautiful Soul — no name needed, totally private</p>
+      <div class="hero">
+        <h1 class="hero-title">Two <span class="accent">Strangers</span></h1>
+        <p class="hero-sub">One random person, one real conversation. Talk by voice or text — no signup, no names, nothing left behind.</p>
+        <div class="hero-stats">
+          <p class="hero-online" title="People online right now">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="js-online">—</span>
+            <span>strangers online now</span>
+          </p>
+          <button type="button" class="big-btn" id="findBtn">Find a BeautifulSoul</button>
+        </div>
+        <div class="rules-grid">
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🚨</span>Nothing saved</h2>
+            <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🔞</span>Adults only</h2>
+            <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🤝</span>Be respectful</h2>
+            <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🧼</span>Keep it clean</h2>
+            <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🔒</span>Stay private</h2>
+            <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🚫</span>No ads or scams</h2>
+            <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🙋</span>Humans only</h2>
+            <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
+          </div>
+          <div class="rule-card">
+            <h2><span class="rule-ico" aria-hidden="true">🚩</span>Report rule breakers</h2>
+            <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="state-searching" class="state">
@@ -141,7 +185,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer class="footer">
-    <p>Beautiful Soul • 18+ • Be respectful — abusive language is auto-blocked • Report = 5 min block</p>
+    <p>Be BeautifulSoul for another BeautifulSoul</p>
   </footer>
 
   <script src="/socket.io/socket.io.js"></script>
