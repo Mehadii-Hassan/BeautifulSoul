@@ -1,96 +1,95 @@
-# 💚 Beautiful Soul — নতুন কারো সাথে ভয়েসে কথা, কোনো লগইন নেই
+# 💚 Beautiful Soul — Voice & text chat with a random stranger, no login
 
-**Beautiful Soul** একটা anonymous chat + voice প্ল্যাটফর্ম। ধারণাটা এক লাইনে: **কোনো লগইন নেই, কোনো রেজিস্ট্রেশন নেই — সাইটে ঢুকেই "কাউকে খুঁজুন" চাপুন, সাথে সাথেই নতুন কারো সাথে পেয়ার হয়ে যাবেন।**
+**Beautiful Soul** is an anonymous chat + voice platform. The idea in one line: **no login, no registration — open the site, hit "Find a BeautifulSoul", and you are instantly paired with someone new.**
 
-> In English: an anonymous, login-free platform where two random people get paired instantly — text chat plus real-time voice calls over WebRTC (peer-to-peer). No names, no accounts, no phone numbers. When you are done, hit **⏭ পরের Beautiful Soul** (next person) and meet someone else.
+> An anonymous, login-free platform where two random people get paired instantly — text chat plus real-time voice calls over WebRTC (peer-to-peer). No names, no accounts, no phone numbers. When you are done, hit **⏭ Next Beautiful Soul** and meet someone else.
 
 ---
 
-## ✨ ধারণা — Concept
+## ✨ Concept
 
-- **কোনো লগইন/রেজিস্ট্রেশন নেই** — পেজ খুললেই আছেন। ব্রাউজার প্রথমবার ঢুকলে একটা র‍্যান্ডম anonymous session key (32-hex) তৈরি হয় `localStorage`-এ; এটাই আপনার একমাত্র "আইডেন্টিটি"।
-- **সাথে সাথেই নতুন কারো সাথে পেয়ার** — "কাউকে খুঁজুন" চাপলে সার্ভারের waiting queue-তে ঢুকেন; অন্য কেউ অপেক্ষা করছে হলে দুজনে সাথে সাথে একটা private room-এ পেয়ার হন।
-- **টেক্সট চ্যাট + ভয়েস কল** — টেক্সট socket.io দিয়ে real-time; ভয়েস কল **WebRTC P2P** (mic audio সরাসরি দুই ব্রাউজারের মধ্যে যায়, সার্ভার দিয়ে নয়) — সার্ভার শুধু কানেকশন setup-এর signal (offer/answer/candidate) রিলে করে।
-- **⏭ পরের Beautiful Soul button** — বর্তমান পার্টনার ছেড়ে সাথে সাথে নতুন কারো খোঁজা শুরু হয়; উল্টো দিকে পার্টনার "আপনার পার্টনার চলে গেছে" দেখে idle-এ ফিরে যায়।
-- **Anonymous session** — পেয়ার ভাঙলে বা ট্যাব বন্ধ করলে কিছুই থাকে না; একই ব্রাউজারে ফিরে এলে একই session key-তে আবার শুরু (ব্যান-হিসাব ধরে রাখার জন্যই শুধু কীটা আছে)।
+- **No login/registration** — you are simply there when the page opens. On first visit the browser generates a random anonymous session key (32-hex) stored in `localStorage`; that is your only "identity".
+- **Instant pairing** — hitting "Find a BeautifulSoul" puts you in the server's waiting queue; if someone else is waiting, you are both placed into a private room immediately.
+- **Text chat + voice calls** — text is real-time over socket.io; voice calls are **WebRTC P2P** (mic audio flows directly between the two browsers, not through the server) — the server only relays the signaling messages (offer/answer/candidates) needed to set up the connection.
+- **⏭ Next Beautiful Soul button** — leaves the current partner and instantly starts searching for someone new; on the other side, the partner sees "Beautiful Soul left" and returns to idle.
+- **Anonymous session** — when the pair breaks or a tab closes, nothing is kept; coming back in the same browser resumes the same session key (it exists only so ban counting works).
 
-## 🚀 চালানো — How to Run
+## 🚀 How to Run
 
 ```bash
-# Node.js 22+ লাগবে (package.json-এ "engines": { "node": ">=22" })
-npm install   # নতুন মেশিনে একবার
+# Requires Node.js 22+ (package.json sets "engines": { "node": ">=22" })
+npm install   # once, on a new machine
 npm start     # → http://localhost:3000
 ```
 
-- `PORT` env দিলে সেটা ব্যবহার হবে; না দিলে 3000।
-- ডেটাবেস `data/bs.db` (SQLite, `node:sqlite`) প্রথম চালালে অটো তৈরি হয় — এখানে শুধু ban-key আর report সেভ হয় (নিচে মডারেশন দেখুন)।
+- If the `PORT` env var is set it is used; otherwise 3000.
+- The database `data/bs.db` (SQLite, `node:sqlite`) is auto-created on first run — only ban keys and reports are saved there (see Moderation below).
 
 ---
 
-## 🧪 টেস্ট গাইড — ২ জন / ২ মোবাইল
+## 🧪 Test Guide — 2 people / 2 phones
 
-### (ক) একই PC-তে দুই window
+### (a) Two windows on the same PC
 
-1. **Window-1:** `http://localhost:3000` → **কাউকে খুঁজুন** চাপুন → "খোঁজা হচ্ছে…" দেখা যাবে।
-2. **Window-2:** একই কাজ করুন → দুই উইন্ডোই সাথে সাথে পেয়ার হবে (header-এ অনলাইন কাউন্ট ২ দেখাবে)।
-3. **টেক্সট চ্যাট** ঠিকঠাক কাজ করবে — মেসেজ, typing indicator দুই দিকেই পরীক্ষা করুন।
-4. **ভয়েস:** এক উইন্ডোতে 🎙️ ভয়েস বাটন চাপুন → অন্য উইন্ডোতে ইনকামিং কল মডাল আসবে → **গ্রহণ** করলে কানেক্ট হবে।
-5. ⚠️ **সতর্কতা:** একই PC-র দুই window-এ একই mic শেয়ার হয়, তাই ভয়েসে **echo/feedback হবে** — এটা bug না। ভয়েস ঠিক আছে কিনা বুঝতে headphone ব্যবহার করুন, বা নিচের (খ) পদ্ধতি দুটো ডিভাইসে টেস্ট করুন।
+1. **Window 1:** `http://localhost:3000` → hit **Find a BeautifulSoul** → you should see "Looking for someone…".
+2. **Window 2:** do the same → both windows pair instantly (the online count in the header shows 2).
+3. **Text chat** should work properly — test messages and the typing indicator on both sides.
+4. **Voice:** click the 🎙️ voice button in one window → an incoming call modal appears in the other → **Accept** and they connect.
+5. ⚠️ **Warning:** two windows on the same PC share the same mic, so voice will **echo/feedback** — this is not a bug. Use headphones to check whether voice works, or use method (b) below with two devices.
 
-### (খ) PC + মোবাইল / ২ মোবাইল — একই WiFi
+### (b) PC + phone / 2 phones — same Wi-Fi
 
-1. PC-তে `ipconfig` চালান → **Wireless LAN adapter Wi-Fi → IPv4 Address** খুঁজুন (যেমন `192.168.0.105`)।
-2. মোবাইল ব্রাউজারে খুলুন: `http://192.168.0.105:3000` (PC-র IP বসান) — PC আর মোবাইল **একই WiFi**-তে থাকতে হবে।
-3. ✅ **TEXT চ্যাট কাজ করবে** ঠিকঠাক।
-4. ❌ **কিন্তু VOICE এর জন্য মোবাইল Chrome http-তে mic দেবে না** — `getUserMedia` শুধু **secure context** (HTTPS/localhost)-এ চলে। ২টা সমাধান:
+1. On the PC run `ipconfig` → find **Wireless LAN adapter Wi-Fi → IPv4 Address** (e.g. `192.168.0.105`).
+2. Open in the phone's browser: `http://192.168.0.105:3000` (use the PC's IP) — the PC and the phone must be on the **same Wi-Fi**.
+3. ✅ **TEXT chat works** fine.
+4. ❌ **But for VOICE, mobile Chrome will not give the mic over http** — `getUserMedia` only runs in a **secure context** (HTTPS/localhost). Two solutions:
 
-   - **(i) Chrome flag (মোবাইলে):** মোবাইল Chrome-এ `chrome://flags/#unsafely-treat-insecure-origin-as-secure` খুলুন → বক্সে PC-র origin (`http://192.168.0.105:3000`) যোগ করুন → **Enabled** → **Relaunch**। এরপর ওই address-এ mic কাজ করবে।
-   - **(ii) সবচেয়ে সহজ:** Render/Railway-এ **ফ্রি deploy** করুন (নিচে ডেপ্লয় সেকশন) — auto-HTTPS পাবেন, তারপর **২টা ফোন থেকেই** deployed URL-এ ভয়েস টেস্ট করুন। এটাই recommended।
+   - **(i) Chrome flag (on the phone):** open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` in mobile Chrome → add the PC's origin (`http://192.168.0.105:3000`) to the box → **Enabled** → **Relaunch**. The mic will then work at that address.
+   - **(ii) Easiest:** deploy for **free** on Render/Railway (see the Deploy section below) — you get auto-HTTPS, then test voice on the deployed URL from **two phones**. This is the recommended path.
 
-### (গ) mic permission
+### (c) Mic permission
 
-দুই ডিভাইসেই ভয়েস কলের সময় ব্রাউজার **mic permission prompt** দেবে — **Allow** করতে হবে; deny করলে কল কানেক্ট হবে না।
+On both devices the browser will show a **mic permission prompt** during a voice call — you must **Allow**; denying it means the call will not connect.
 
-### (ঘ) echo এড়াতে
+### (d) Avoiding echo
 
-**headphone/earphone ব্যবহার করলে echo হবে না** — স্পিকারে খেললে mic-এ ফিরে আসে। বিশেষ করে (ক)-এর same-PC টেস্টে headphone নিতেই ভালো।
+**Use headphones/earphones and there will be no echo** — on speakers the audio loops back into the mic. Headphones matter most for the same-PC test in (a).
 
-### মডারেশন টেস্ট
+### Moderation test
 
-মেসেজে গালি (`data/abuse-words.txt`-এর কোনো শব্দ) লিখলে পার্টনার কিছুই দেখবে না; sender-এর সাথে সাথে ban overlay + কাউন্টডাউন আসবে।
+If you type an abusive word (any word from `data/abuse-words.txt`) in a message, the partner sees nothing; the sender immediately gets the ban overlay + countdown.
 
-### অটোমেটেড টেস্ট
+### Automated tests
 
 ```bash
-node test/moderation.test.js   # ৩৬ pass — abuse words, normalize, contact block, ban ladder
-node test/pair.test.js         # ২৩ pass — নিজে সার্ভার+DB বুট করে পুরো pair/voice/report ফ্লো
+node test/moderation.test.js   # 36 pass — abuse words, normalize, contact block, ban ladder
+node test/pair.test.js         # 23 pass — boots the whole server+DB and runs the full pair/voice/report flow
 ```
 
 ---
 
-## 🛡️ মডারেশন — Moderation
+## 🛡️ Moderation
 
-- **Abuse word list:** `data/abuse-words.txt` — প্রতি লাইনে একটি শব্দ, `#` দিয়ে comment। **Hot-reload:** ফাইল সেভ করলেই সার্ভার নতুন করে পড়ে নেয় (`fs.watchFile`), রিস্টার্ট লাগে না। লিস্টে ইংরেজি + বাংলা শব্দ, threat pattern (`খুন করব`, `kill you`), leet-map (`1d10t` → `idiot`), বাংলা ডিজিট normalize, zero-width strip — সব আছে।
-- **Report → ৫ মিনিট ব্যান:** পার্টনার report করলে অভিযোগপ্রাপ্ত পক্ষ সাথে সাথে **৫ মিনিটের জন্য** ব্যান হয় — পেয়ার ভেঙে যায়, নতুন "কাউকে খুঁজুন"-ও ব্লকড। Report row DB-তে persist হয়।
-- **Contact blocking:** ফোন নম্বর (`017…`, `+880…`), ইমেইল (`gmail dot com`-সহ), URL, সোশ্যাল মিডিয়া (facebook/whatsapp/telegram/`@username`) ধরা পড়লে ১০ মিনিট ব্লক — মেসেজ পার্টনারের কাছে যায় না।
-- **Escalating ban ladder:** অশালীন ভাষা ধরা পড়লে মেসেজ কখনোই ডেলিভার হয় না, পেয়ার সাথে সাথে ভেঙে যায়, আর sender ban পায় **প্রতি session-এ ক্রমান্বয়ে: ১০ → ২০ → ৪০ → ৮০ → ১৬০ মিনিট → ২৪ ঘণ্টা (1440)**। এরপর ২৪ ঘণ্টাতেই কেটে যায়। Ban হয় **session-key এবং IP দুটোতেই** — নতুন ট্যাব খুললেও একই ব্রাউজার ব্লকড, নতুন ব্রাউজার হলেও একই IP ব্লকড।
-- **Privacy by design — বার্তা কোথাও সেভ হয় না:** কোনো মেসেজ, কোনো কথোপকথন, কোনো পরিচয় — কোথাও persist করা হয় না। DB-তে শুধু দুটো জিনিস সেভ হয়: **ban-key** (anonymous session-key/IP + শাস্তির সময়, `bans` টেবিল) এবং **report** (anonymous session-key + কারণ, `reports` টেবিল)।
+- **Abuse word list:** `data/abuse-words.txt` — one word per line, `#` starts a comment. **Hot-reload:** saving the file makes the server re-read it immediately (`fs.watchFile`), no restart needed. The list includes English + Bangla words, a threat pattern (Bangla `khun korbo` / "kill you"), a leet-map (`1d10t` → `idiot`), Bangla digit normalization, and zero-width stripping — all built in.
+- **Report → 5-minute ban:** when a partner reports you, the reported side is instantly **banned for 5 minutes** — the pair breaks and a new "Find a BeautifulSoul" is blocked. The report row is persisted in the DB.
+- **Contact blocking:** phone numbers (`017…`, `+880…`), emails (including `gmail dot com`), URLs, and social media (facebook/whatsapp/telegram/`@username`) trigger a 10-minute block — the message never reaches the partner.
+- **Escalating ban ladder:** when abusive language is detected the message is never delivered, the pair breaks immediately, and the sender gets a ban that escalates **per session: 10 → 20 → 40 → 80 → 160 minutes → 24 hours (1440)**. After that it stays at 24 hours. Bans apply to **both the session key and the IP** — a new tab in the same browser is blocked, and a new browser from the same IP is blocked too.
+- **Privacy by design — messages are never stored:** no messages, no conversations, no identities are persisted anywhere. The DB keeps only two things: **ban keys** (anonymous session-key/IP + punishment time, in the `bans` table) and **reports** (anonymous session-key + reason, in the `reports` table).
 
 ---
 
-## ☁️ ডেপ্লয় — Deploy (Render / Railway)
+## ☁️ Deploy (Render / Railway)
 
-| সেটিং | মান |
+| Setting | Value |
 |---|---|
-| Build command | *(খালি — blank)* |
+| Build command | *(blank)* |
 | Start command | `npm start` |
-| `PORT` | অটো (কোড `process.env.PORT` পড়ে; না থাকলে 3000) |
-| Node version | **>= 22** (`engines` সেট করা আছে — Render-এ Environment → Node, Railway-তে `NODE_VERSION=22`) |
-| HTTPS | অটো — Render/Railway ফ্রি TLS দেয়, আলাদা কনফিগ লাগে না |
+| `PORT` | Auto (the code reads `process.env.PORT`; falls back to 3000) |
+| Node version | **>= 22** (`engines` is set — on Render use Environment → Node, on Railway set `NODE_VERSION=22`) |
+| HTTPS | Auto — Render/Railway provide free TLS, no extra config needed |
 
-- **⚠️ HTTPS বাধ্যতামূলক ভয়েসের জন্য:** `getUserMedia` শুধু secure context-এ কাজ করে — deploy করা সাইটে ভয়েস চালাতে হলে অবশ্যই HTTPS দরকার (Render/Railway-তে এটা ডিফল্ট)। আর এ কারণেই ২ মোবাইলে ভয়েস টেস্টের সবচেয়ে সহজ পথ (উপরে টেস্ট গাইড (খ)) একটা ফ্রি deploy।
-- **⚠️ TURN দরকার হতে পারে:** ভয়েস WebRTC P2P — দুই ব্রাউজার একে অপরকে সরাসরি খুঁজে পেতে **public STUN** দেওয়া আছে `public/js/app.js`-এ (`setupPC()`-এর `iceServers`: Google STUN)। এতে বেশিরভাগ কানেকশন হয়ে যায়, তবে কড়া NAT/firewall-এর পেছনে কানেকশন **fail** হতে পারে। সে ক্ষেত্রে **TURN সার্ভার** যোগ করতে হবে।
-- **ফ্রি TURN কোথায় যোগ করবেন:** [metered.ca](https://www.metered.ca/tools/openrelay/) (OpenRelay) থেকে ফ্রি credential নিন, তারপর `public/js/app.js`-এ `setupPC()` ফাংশনের `iceServers` অ্যারেতে এমনভাবে যোগ করুন:
+- **⚠️ HTTPS is mandatory for voice:** `getUserMedia` only works in a secure context — a deployed site needs HTTPS for voice (default on Render/Railway). That is also why the easiest way to test voice on 2 phones (test guide (b) above) is a free deploy.
+- **⚠️ TURN is built in:** voice is WebRTC P2P — for two browsers to find each other directly, `public/js/app.js` (`setupPC()`, `iceServers`) ships with public Google STUN **plus free OpenRelay TURN servers (UDP 80/443 and TCP 443/80)**. That covers most networks, including strict NATs and mobile carriers. If you ever need your own TURN, swap in your credentials there:
 
 ```js
 pc = new RTCPeerConnection({
@@ -99,11 +98,12 @@ pc = new RTCPeerConnection({
     { urls: 'turn:standard.relay.metered.ca:80', username: 'YOUR_USER', credential: 'YOUR_PASS' },
     { urls: 'turn:standard.relay.metered.ca:443', username: 'YOUR_USER', credential: 'YOUR_PASS' },
     { urls: 'turns:standard.relay.metered.ca:443?transport=tcp', username: 'YOUR_USER', credential: 'YOUR_PASS' }
-  ]
+  ],
+  iceCandidatePoolSize: 2
 });
 ```
 
-- সার্ভার নিজে **stateless-ish** — মেমরিতে শুধু লাইভ queue/pairs; `data/bs.db` হারালেও শুধু পুরনো ban/report হারাবেন, অ্যাপ ঠিকঠাক চলবে।
+- The server itself is **stateless-ish** — only the live queue/pairs live in memory; even if `data/bs.db` is lost you only lose old bans/reports, and the app keeps running fine.
 
 ## 🛠️ Admin Dashboard (/admin)
 
@@ -116,30 +116,30 @@ pc = new RTCPeerConnection({
 
 ---
 
-## 🔒 Privacy Stance — গোপনীয়তার অবস্থান
+## 🔒 Privacy Stance
 
-- **কোনো অ্যাকাউন্ট নেই, নাম নেই, নম্বর নেই, ইমেইল নেই** — কিছুই জিজ্ঞেস করা হয় না।
-- আপনার একমাত্র আইডেন্টিটি একটা **anonymous session key** (র‍্যান্ডম 32-hex), যেটা আপনার ব্রাউজারেই থাকে (`localStorage`)।
-- চ্যাট মেসেজ **সার্ভারে কোথাও জমা হয় না** — প্রতি মেসেজ সার্ভার শুধু রিলে করে, পরে ভুলে যায়। ভয়েস অডিও **সার্ভারে আসেই না** (P2P)।
-- DB-তে সেভ হয় শুধু: ban-key (ব্লক ধরে রাখতে) আর report (অভিযোগ)। এতেও কোনো নাম/যোগাযোগ নেই — শুধু র‍্যান্ডম key।
-- তবু সাবধানতা: চ্যাটে নিজের ফোন/ঠিকানা দেওয়া ঝুঁকিপূর্ণ — অ্যানোনিমাস থাকার পরামর্শ দেয়। ১৮+ • সম্মানজনক থাকুন।
+- **No accounts, no names, no numbers, no emails** — nothing is ever asked.
+- Your only identity is an **anonymous session key** (random 32-hex) that stays in your browser (`localStorage`).
+- Chat messages are **never stored on the server** — the server only relays each message and then forgets it. Voice audio **never touches the server** (P2P).
+- Only two things are saved in the DB: ban keys (to keep blocks in place) and reports (complaints). Even these carry no name or contact info — just a random key.
+- Still, be careful: sharing your phone number or address in chat is risky — staying anonymous is recommended. 18+ • Be respectful.
 
 ---
 
-## 💰 Monetization Ideas (ভবিষ্যৎ)
+## 💰 Monetization Ideas (future)
 
-- **Voice-minutes premium:** ফ্রি-তে দিনে সীমিত ভয়েস-মিনিট, premium-এ unlimited + HD audio।
-- **Landing ads:** শুধু ল্যান্ডিং/idle স্ক্রিনে বিজ্ঞাপন — চ্যাট/কলের ভেতরে কখনো নয়।
-- **Verified tier:** ঐচ্ছিক (এখনও anonymous) verified ব্যাজ — ছোট একটা চ্যালেঞ্জ/অ্যাপ-রেটিং দিয়ে; সাপোর্টার স্টাইল।
+- **Voice-minutes premium:** free tier gets limited voice minutes per day; premium gets unlimited + HD audio.
+- **Landing ads:** ads only on the landing/idle screen — never inside chats or calls.
+- **Verified tier:** optional (still anonymous) verified badge — a small challenge or app rating; supporter style.
 
 ---
 
 ## 🗺️ Roadmap
 
-- **Gender/interest filter** — কার সাথে পেয়ার হতে চান তা বাছাই (ঐচ্ছিক)।
-- **1:1 voice-only mode** — প্রথমেই শুধু ভয়েসে পেয়ার (টেক্সট বন্ধ)।
-- **Report moderation queue** — report গুলো human review-র জন্য সাজানো + admin panel।
-- **Captcha** — find চাপার আগে হালকা rate-limit/captcha (spam/bot ঠেকাতে)।
+- **Gender/interest filter** — choose who you want to be paired with (optional).
+- **1:1 voice-only mode** — pair by voice first (text disabled).
+- **Report moderation queue** — sort reports for human review + admin panel.
+- **Captcha** — light rate-limit/captcha before Find (to stop spam/bots).
 
 ---
 
@@ -150,23 +150,25 @@ beautiful-soul/
 ├── server.js               # express + socket.io bootstrap, /api/health, /api/online
 ├── package.json            # npm start, engines node >=22
 ├── src/
-│   ├── db.js               # node:sqlite wrapper (data/bs.db) — bans + reports টেবিল
+│   ├── db.js               # node:sqlite wrapper (data/bs.db) — bans + reports tables
 │   ├── moderation.js       # abuse-words.txt hot-reload, normalize, contact regex, ban ladder
 │   ├── bans.js             # ban check/apply — session-key + IP, escalating count
 │   └── pair.js             # socket.io logic: find/cancel/skip queue, msg relay,
 │                           #   typing, voice-request/accept/decline/end, rtc-signal relay, report
 ├── public/
 │   ├── index.html          # single-page UI (idle → searching → paired)
+│   ├── admin.html          # key-gated admin dashboard
 │   ├── css/style.css
 │   ├── js/app.js           # client: socket + WebRTC P2P voice + UI state machine
+│   ├── js/admin.js         # admin dashboard client (stats polling)
 │   └── img/favicon.svg
 ├── data/
-│   └── abuse-words.txt     # মডারেশন শব্দ-লিস্ট (hot-reload)
+│   └── abuse-words.txt     # moderation word list (hot-reload)
 └── test/
-    ├── moderation.test.js  # ৩৬ checks
-    └── pair.test.js        # ২৩ checks — E2E (server + DB + socket.io-client)
+    ├── moderation.test.js  # 36 checks
+    └── pair.test.js        # 23 checks — E2E (server + DB + socket.io-client)
 ```
 
 ---
 
-**Beautiful Soul** — নতুন দুজন মানুষ, দুটো নিঃসঙ্গ বিকেল; কথাটা হয়তো তাই সবচেয়ে সহজ হয় যখন কেউ কারো নাম জানে না। 💚
+**Beautiful Soul** — two new people, two lonely afternoons; maybe talking is easiest when nobody knows anybody's name. 💚

@@ -1,7 +1,7 @@
 {
   "name": "beautiful-soul",
   "version": "1.0.0",
-  "description": "Beautiful Soul — নতুন কারো সাথে ভয়েসে কথা, কোনো লগইন নেই",
+  "description": "Talk by voice or text with a random Beautiful Soul — no signup, no login",
   "main": "server.js",
   "keywords": [],
   "author": "",

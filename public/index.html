@@ -76,16 +76,11 @@
     </section>
 
     <section id="state-paired" class="state">
-      <div class="chat-head">
-        <span class="partner-label">Beautiful Soul • Online</span>
-        <div class="chat-head-actions">
-          <button type="button" class="icon-btn" id="voiceBtn" aria-label="Start voice call" title="Start voice call">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
-          </button>
-          <button type="button" class="btn-next" id="nextBtn">⏭ Next Beautiful Soul</button>
-        </div>
-      </div>
       <div class="chat-area" id="chatArea" role="log" aria-live="polite"></div>
+      <div class="typing-strip" id="typingStrip" hidden>
+        <span class="typing-text">Beautiful Soul is typing</span>
+        <span class="typing-dots"><span></span><span></span><span></span></span>
+      </div>
       <div class="chat-input">
         <input id="msgInput" type="text" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="Type a message…" aria-label="Type a message">
         <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send">
@@ -101,6 +96,15 @@
           <option value="spam">Spam / Ads</option>
           <option value="other">Other</option>
         </select>
+      </div>
+      <div class="chat-head chat-bottom">
+        <span class="partner-label">Beautiful Soul • Online</span>
+        <div class="chat-head-actions">
+          <button type="button" class="icon-btn" id="voiceBtn" aria-label="Start voice call" title="Start voice call">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+          </button>
+          <button type="button" class="btn-next" id="nextBtn">⏭ Next Beautiful Soul</button>
+        </div>
       </div>
       <div class="voice-panel" id="voicePanel">
         <span class="mic-icon" aria-hidden="true">

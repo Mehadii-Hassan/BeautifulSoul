@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
 
   var SESSION_KEY = 'bs_session';
@@ -23,6 +23,7 @@
   var inCall = false;
   var callSeconds = 0;
   var callInterval = null;
+  var iceGraceTimer = null;
 
   function el(id) {
     return document.getElementById(id);
@@ -116,25 +117,45 @@
       .catch(function () {});
   }
 
-  function typingDotsEl() {
-    var dots = document.querySelector('.typing-dots');
-    if (dots) return dots;
-    var area = byId('chatArea');
-    if (!area) return null;
-    dots = document.createElement('div');
-    dots.className = 'typing-dots';
-    for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
-    dots.style.display = 'none';
-    area.appendChild(dots);
-    return dots;
+  function typingStripEl() {
+    var strip = byId('typingStrip');
+    if (!strip) {
+      var area = byId('chatArea');
+      if (!area || !area.parentNode) return null;
+      strip = document.createElement('div');
+      strip.id = 'typingStrip';
+      strip.className = 'typing-strip';
+      strip.hidden = true;
+      var txt = document.createElement('span');
+      txt.className = 'typing-text';
+      txt.textContent = 'Beautiful Soul is typing';
+      var dots = document.createElement('span');
+      dots.className = 'typing-dots';
+      for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
+      strip.appendChild(txt);
+      strip.appendChild(dots);
+      area.parentNode.insertBefore(strip, area.nextSibling);
+    }
+    return strip;
+  }
+
+  function showTyping(on) {
+    var strip = typingStripEl();
+    if (!strip) return;
+    if (on) {
+      strip.hidden = false;
+      strip.classList.add('visible');
+    } else {
+      strip.hidden = true;
+      strip.classList.remove('visible');
+    }
   }
 
   function resetTypingState() {
     if (typingDebounce) { clearTimeout(typingDebounce); typingDebounce = null; }
     if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
     typingOn = false;
-    var dots = document.querySelector('.typing-dots');
-    if (dots) dots.style.display = 'none';
+    showTyping(false);
   }
 
   function clearChat() {
@@ -171,7 +192,7 @@
     var text = (input.value || '').trim();
     if (!text) return;
     if (text.length > 1000) {
-      toast('\u09AE\u09C7\u09B8\u09C7\u099C \u09E7-\u09E7\u09E6\u09E6\u09E6 \u0985\u0995\u09CD\u09B7\u09B0\u09C7\u09B0 \u09AE\u09A7\u09CD\u09AF\u09C7 \u09B2\u09BF\u0996\u09C1\u09A8');
+      toast('Message must be 1-1000 characters');
       return;
     }
     input.value = '';
@@ -197,8 +218,8 @@
   }
 
   var REPORT_ACK_MS = 8000;
-  var REPORT_FAIL_MSG = '\u09B0\u09BF\u09AA\u09CB\u09B0\u09CD\u099F \u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF \u2014 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8';
-  var REPORT_OK_FALLBACK = '\u09B0\u09BF\u09AA\u09CB\u09B0\u09CD\u099F \u099C\u09AE\u09BE \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2014 \u09AF\u09BE\u099A\u09BE\u0987\u09AF\u09BC\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09BF\u09A4';
+  var REPORT_FAIL_MSG = 'Report could not be sent \u2014 please try again';
+  var REPORT_OK_FALLBACK = 'Report submitted \u2014 saved for review';
 
   function closeReportPopover() {
     var reason = byId('reportReason');
@@ -237,7 +258,7 @@
     if (!input) return;
     var reason = (input.value || '').trim();
     if (reason.length < 1 || reason.length > 300) {
-      toast('\u09B0\u09BF\u09AA\u09CB\u09B0\u09CD\u099F \u0995\u09BE\u09B0\u09A3 \u09B2\u09BF\u0996\u09C1\u09A8 (\u09E7-\u09E9\u09E6\u09E6 \u0985\u0995\u09CD\u09B7\u09B0)');
+      toast('Write a report reason (1-300 characters)');
       return;
     }
     emitReport(reason, function () { input.value = ''; });
@@ -255,7 +276,7 @@
     if (!until || until <= Date.now()) return;
     bannedUntil = until;
     var notice = byId('banNotice');
-    if (notice) notice.textContent = (p && p.notice) || '\u0986\u09AA\u09A8\u09BF \u09B8\u09BE\u09AE\u09AF\u09BC\u09BF\u0995\u09AD\u09BE\u09AC\u09C7 \u09AC\u09CD\u09B2\u0995 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u09A8';
+    if (notice) notice.textContent = (p && p.notice) || 'You are temporarily blocked';
     var overlay = byId('banOverlay');
     if (overlay) overlay.classList.add('visible');
     var find = byId('findBtn');
@@ -306,9 +327,14 @@
     return a;
   }
 
+  function clearIceGrace() {
+    if (iceGraceTimer) { clearTimeout(iceGraceTimer); iceGraceTimer = null; }
+  }
+
   function webrtcCleanup() {
     voicePending = false;
     inCall = false;
+    clearIceGrace();
     if (callInterval) { clearInterval(callInterval); callInterval = null; }
     callSeconds = 0;
     if (pc) {
@@ -386,7 +412,7 @@
     if (appState !== 'paired' || !roomId) return;
     if (voicePending || inCall || pc) return;
     if (typeof RTCPeerConnection === 'undefined') {
-      toast('\u098F\u0987 \u09AC\u09CD\u09B0\u09BE\u0989\u099C\u09BE\u09B0\u09C7 \u09AD\u09AF\u09BC\u09C7\u09B8 \u0995\u09B2 \u09B8\u09AE\u09B0\u09CD\u09A5\u09BF\u09A4 \u09A8\u09AF\u09BC');
+      toast('Voice calls are not supported in this browser');
       return;
     }
     var btn = byId('voiceBtn');
@@ -402,7 +428,7 @@
         if (socket) socket.emit('voice-request', { roomId: roomId });
       })
       .catch(function () {
-        toast('\u09AE\u09BE\u0987\u0995\u09CD\u09B0\u09CB\u09AB\u09CB\u09A8 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BF\u09A8');
+        toast('Please allow microphone access');
         var b = byId('voiceBtn');
         if (b) b.disabled = false;
       });
@@ -423,7 +449,7 @@
         if (socket) socket.emit('voice-accept', { roomId: roomId });
       })
       .catch(function () {
-        toast('\u09AE\u09BE\u0987\u0995\u09CD\u09B0\u09CB\u09AB\u09CB\u09A8 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BF\u09A8');
+        toast('Please allow microphone access');
         if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
       });
   }
@@ -440,7 +466,20 @@
     remoteReady = false;
     pendingCandidates = [];
     pc = new RTCPeerConnection({
-      iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+        {
+          urls: [
+            'turn:openrelay.metered.ca:80',
+            'turn:openrelay.metered.ca:443',
+            'turn:openrelay.metered.ca:443?transport=tcp',
+            'turn:openrelay.metered.ca:80?transport=tcp'
+          ],
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ],
+      iceCandidatePoolSize: 2
     });
     if (localStream) {
       var tracks = localStream.getAudioTracks();
@@ -457,16 +496,30 @@
       var audio = remoteAudioEl();
       if (audio) {
         audio.srcObject = stream;
+        audio.volume = 1;
         var played = audio.play();
         if (played && typeof played.catch === 'function') played.catch(function () {});
       }
     };
     pc.onconnectionstatechange = function () {
       if (!pc) return;
-      if (pc.connectionState === 'connected') {
+      var st = pc.connectionState;
+      if (st === 'connected') {
+        clearIceGrace();
         startCallUI();
-      } else if (pc.connectionState === 'failed') {
-        toast('\u0995\u09B2 \u09B8\u0982\u09AF\u09CB\u0997 \u09AC\u09CD\u09AF\u09B0\u09CD\u09A5 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7');
+      } else if (st === 'disconnected') {
+        if (!iceGraceTimer) {
+          iceGraceTimer = setTimeout(function () {
+            iceGraceTimer = null;
+            if (pc && pc.connectionState !== 'connected' && pc.connectionState !== 'closed') {
+              toast('Call connection lost');
+              webrtcCleanup();
+            }
+          }, 6000);
+        }
+      } else if (st === 'failed') {
+        clearIceGrace();
+        toast('Call connection failed');
         webrtcCleanup();
       }
     };
@@ -521,7 +574,7 @@
 
   function onFind() {
     if (bannedUntil > Date.now()) {
-      toast('\u0986\u09AA\u09A8\u09BF \u09AC\u09CD\u09B2\u0995\u09A1 \u2014 \u09B8\u09AE\u09AF\u09BC \u09B6\u09C7\u09B7\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8');
+      toast('You are blocked \u2014 try again when the time is up');
       return;
     }
     if (appState === 'paired' || appState === 'searching') return;
@@ -556,7 +609,7 @@
   function ensureSocket() {
     if (socket) return true;
     if (typeof io !== 'function') {
-      toast('\u09B8\u0995\u09C7\u099F \u09B2\u09CB\u09A1 \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u09AA\u09C7\u099C \u09B0\u09BF\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8');
+      toast('Socket not loaded \u2014 reload the page');
       return false;
     }
     socket = io({ auth: { sessionKey: sessionKey } });
@@ -567,7 +620,7 @@
       autoFind = false;
       resetTypingState();
       setState('idle');
-      toast('\u09B8\u0982\u09AF\u09CB\u0997 \u09AC\u09BF\u099A\u09CD\u099B\u09BF\u09A8\u09CD\u09A8');
+      toast('Connection lost');
     });
     socket.on('online', function (p) {
       if (p) setOnline(p.count);
@@ -585,7 +638,7 @@
       resetTypingState();
       var label = byId('partnerLabel');
       if (!label) label = document.querySelector('.partner-label');
-      if (label) label.textContent = 'Beautiful Soul \u2022 \u0985\u09A8\u09B2\u09BE\u0987\u09A8';
+      if (label) label.textContent = 'Beautiful Soul \u2022 Online';
       var input = byId('msgInput');
       if (input) input.value = '';
       setState('paired');
@@ -599,15 +652,14 @@
     socket.on('typing', function (p) {
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
-      var dots = typingDotsEl();
-      if (!dots) return;
       if (p.on) {
-        dots.style.display = 'inline-flex';
+        showTyping(true);
         typingHideTimer = setTimeout(function () {
-          dots.style.display = 'none';
+          typingHideTimer = null;
+          showTyping(false);
         }, 3000);
       } else {
-        dots.style.display = 'none';
+        showTyping(false);
       }
     });
     socket.on('partner-left', function (p) {
@@ -622,7 +674,7 @@
         socket.emit('find');
       } else {
         setState('idle');
-        toast('Beautiful Soul \u099A\u09B2\u09C7 \u0997\u09C7\u099B\u09C7');
+        toast('Beautiful Soul left');
       }
     });
     socket.on('banned', function (p) {
@@ -660,19 +712,19 @@
           });
         })
         .catch(function () {
-          toast('\u0995\u09B2 \u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF');
+          toast('Call could not be started');
           webrtcCleanup();
         });
     });
     socket.on('voice-declined', function (p) {
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       webrtcCleanup();
-      toast('\u09AD\u09AF\u09BC\u09C7\u09B8 \u0995\u09B2 \u0997\u09CD\u09B0\u09B9\u09A3 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF');
+      toast('Voice call was declined');
     });
     socket.on('voice-ended', function (p) {
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       webrtcCleanup();
-      toast('\u09AD\u09AF\u09BC\u09C7\u09B8 \u0995\u09B2 \u09B6\u09C7\u09B7 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7');
+      toast('Voice call ended');
     });
     socket.on('rtc-signal', handleSignal);
     return true;
@@ -758,7 +810,7 @@
         if (e.key === 'Escape' || e.keyCode === 27) closeRules();
       });
     }
-    typingDotsEl();
+    typingStripEl();
     remoteAudioEl();
   }
 
