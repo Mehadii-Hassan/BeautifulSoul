@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: beautiful-soul
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: data
+      diskName: bs-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
