@@ -4,6 +4,7 @@ const express = require('express');
 const compression = require('compression');
 const path = require('node:path');
 const http = require('node:http');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { Server } = require('socket.io');
 const { createPairNamespace } = require('./src/pair');
@@ -13,16 +14,57 @@ const app = express();
 
 app.use(compression());
 app.use(express.json());
-app.get('/', (req, res) => {
+
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const VERSIONED_ASSETS = ['css/style.css', 'js/app.js', 'js/admin.js'];
+
+function assetVersion(relPath) {
+  try {
+    return String(Math.floor(fs.statSync(path.join(PUBLIC_DIR, relPath)).mtimeMs));
+  } catch (e) {
+    return null;
+  }
+}
+
+function injectAssetVersions(html) {
+  try {
+    for (const asset of VERSIONED_ASSETS) {
+      const v = assetVersion(asset);
+      if (!v) continue;
+      const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = new RegExp('(href|src)=([\'"])' + escaped + '\\2', 'g');
+      html = html.replace(pattern, (m, attr, q) => attr + '=' + q + asset + '?v=' + v + q);
+    }
+    return html;
+  } catch (e) {
+    return html;
+  }
+}
+
+function sendVersionedHtml(res, file) {
   res.set('Cache-Control', 'no-store');
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  const full = path.join(PUBLIC_DIR, file);
+  let html;
+  try {
+    html = fs.readFileSync(full, 'utf8');
+  } catch (e) {
+    res.sendFile(full);
+    return;
+  }
+  res.type('html').send(injectAssetVersions(html));
+}
+
+app.get('/', (req, res) => {
+  sendVersionedHtml(res, 'index.html');
 });
 
+app.use('/img', express.static(path.join(PUBLIC_DIR, 'img'), { maxAge: '1h' }));
+
 app.use(
-  express.static(path.join(__dirname, 'public'), {
-    maxAge: '1h',
+  express.static(PUBLIC_DIR, {
+    maxAge: '7d',
     setHeaders(res, filePath) {
-      if (path.basename(filePath) === 'index.html') {
+      if (filePath.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-store');
       }
     },
@@ -59,7 +101,7 @@ app.get('/api/online', (req, res) => {
 });
 
 app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+  sendVersionedHtml(res, 'admin.html');
 });
 
 function sha256Str(s) {

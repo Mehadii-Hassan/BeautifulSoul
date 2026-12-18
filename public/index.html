@@ -64,8 +64,20 @@
             <span>BeautifulSouls online now</span>
           </p>
           <div class="hero-cta">
-            <button type="button" class="big-btn" id="findMaleBtn">Male Soul</button>
-            <button type="button" class="big-btn" id="findFemaleBtn">Female Soul</button>
+            <button type="button" class="gender-cta" id="findMaleBtn" data-gender="male">
+              <span class="cta-sym" aria-hidden="true">&#9794;</span>
+              <span class="cta-text">
+                <span class="cta-label">Male Soul</span>
+                <span class="cta-sub">Voice &amp; text</span>
+              </span>
+            </button>
+            <button type="button" class="gender-cta" id="findFemaleBtn" data-gender="female">
+              <span class="cta-sym" aria-hidden="true">&#9792;</span>
+              <span class="cta-text">
+                <span class="cta-label">Female Soul</span>
+                <span class="cta-sub">Voice &amp; text</span>
+              </span>
+            </button>
           </div>
           <button type="button" class="rules-btn" id="rulesBtn" aria-haspopup="dialog" aria-controls="rulesModal">Rules</button>
           <p class="self-gender" id="selfGenderRow" hidden>
