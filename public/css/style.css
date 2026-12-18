@@ -290,7 +290,7 @@ button { font-family: inherit; }
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 2px 0 0;
+  padding: 0;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -390,11 +390,12 @@ button { font-family: inherit; }
 
 .typing-strip {
   width: 100%;
+  flex: none;
   display: none;
   align-items: center;
   gap: 8px;
-  padding: 2px 4px;
-  min-height: 22px;
+  padding: 4px 6px;
+  min-height: 24px;
   font-size: 12.5px;
   color: var(--muted);
 }
@@ -864,7 +865,7 @@ button { font-family: inherit; }
   .chat-head { padding: 9px 10px; gap: 8px; }
   .partner-label { padding: 8px 12px; font-size: 12.5px; }
   .btn-next { padding: 8px 12px; font-size: 12.5px; }
-  .typing-strip { font-size: 12px; }
+  .typing-strip { font-size: 12.5px; }
   .ban-timer { font-size: 44px; }
 }
 
@@ -1130,11 +1131,11 @@ button { font-family: inherit; }
 }
 
 .state.visible .chat-head {
-  animation: bs-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  animation: bs-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
 .state.visible .chat-input {
-  animation: bs-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: bs-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
 @keyframes bs-slide-down {

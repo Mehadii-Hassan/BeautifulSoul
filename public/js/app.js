@@ -14,6 +14,7 @@
   var toastTimer = null;
   var typingOn = false;
   var typingDebounce = null;
+  var typingKeepAlive = null;
   var typingHideTimer = null;
   var pc = null;
   var localStream = null;
@@ -153,6 +154,7 @@
 
   function resetTypingState() {
     if (typingDebounce) { clearTimeout(typingDebounce); typingDebounce = null; }
+    if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
     if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
     typingOn = false;
     showTyping(false);
@@ -179,6 +181,7 @@
 
   function stopTypingSend() {
     if (typingDebounce) { clearTimeout(typingDebounce); typingDebounce = null; }
+    if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
     if (typingOn) {
       typingOn = false;
       if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
@@ -206,12 +209,17 @@
     if (!typingOn) {
       typingOn = true;
       if (socket) socket.emit('typing', { roomId: roomId, on: true });
+      if (typingKeepAlive) clearInterval(typingKeepAlive);
+      typingKeepAlive = setInterval(function () {
+        if (typingOn && socket && roomId) socket.emit('typing', { roomId: roomId, on: true });
+      }, 2000);
     }
     if (typingDebounce) clearTimeout(typingDebounce);
     typingDebounce = setTimeout(function () {
       typingDebounce = null;
       if (typingOn) {
         typingOn = false;
+        if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
         if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
       }
     }, 1200);
@@ -657,7 +665,7 @@
         typingHideTimer = setTimeout(function () {
           typingHideTimer = null;
           showTyping(false);
-        }, 3000);
+        }, 4000);
       } else {
         showTyping(false);
       }
