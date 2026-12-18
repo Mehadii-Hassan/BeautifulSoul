@@ -678,6 +678,16 @@
     return true;
   }
 
+  function openRules() {
+    var modal = byId('rulesModal');
+    if (modal) modal.classList.add('visible');
+  }
+
+  function closeRules() {
+    var modal = byId('rulesModal');
+    if (modal) modal.classList.remove('visible');
+  }
+
   function bindUI() {
     var find = byId('findBtn');
     if (find) find.addEventListener('click', onFind);
@@ -733,6 +743,19 @@
         var v = reportReason.value || '';
         if (!v) return;
         sendReportChoice(v);
+      });
+    }
+    var rulesBtn = byId('rulesBtn');
+    if (rulesBtn) rulesBtn.addEventListener('click', openRules);
+    var rulesClose = byId('rulesClose');
+    if (rulesClose) rulesClose.addEventListener('click', closeRules);
+    var rulesModal = byId('rulesModal');
+    if (rulesModal) {
+      rulesModal.addEventListener('click', function (e) {
+        if (e.target === rulesModal) closeRules();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.keyCode === 27) closeRules();
       });
     }
     typingDotsEl();

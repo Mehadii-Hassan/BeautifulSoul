@@ -56,49 +56,16 @@
   <main class="stage">
     <section id="state-idle" class="state visible">
       <div class="hero">
-        <h1 class="hero-title">Two <span class="accent">Strangers</span></h1>
+        <h1 class="hero-title">Two <span class="accent">BeautifulSouls</span></h1>
         <p class="hero-sub">One random person, one real conversation. Talk by voice or text — no signup, no names, nothing left behind.</p>
         <div class="hero-stats">
           <p class="hero-online" title="People online right now">
             <span class="hero-dot" aria-hidden="true"></span>
             <span class="js-online">—</span>
-            <span>strangers online now</span>
+            <span>BeautifulSouls online now</span>
           </p>
           <button type="button" class="big-btn" id="findBtn">Find a BeautifulSoul</button>
-        </div>
-        <div class="rules-grid">
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🚨</span>Nothing saved</h2>
-            <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🔞</span>Adults only</h2>
-            <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🤝</span>Be respectful</h2>
-            <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🧼</span>Keep it clean</h2>
-            <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🔒</span>Stay private</h2>
-            <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🚫</span>No ads or scams</h2>
-            <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🙋</span>Humans only</h2>
-            <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
-          </div>
-          <div class="rule-card">
-            <h2><span class="rule-ico" aria-hidden="true">🚩</span>Report rule breakers</h2>
-            <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
-          </div>
+          <button type="button" class="rules-btn" id="rulesBtn" aria-haspopup="dialog" aria-controls="rulesModal">Rules</button>
         </div>
       </div>
     </section>
@@ -179,6 +146,47 @@
     <div class="ban-card">
       <div class="ban-timer" id="banTimer">00:00</div>
       <p class="ban-notice" id="banNotice">You are temporarily blocked due to abusive language or a report. You can try again when the time is up.</p>
+    </div>
+  </div>
+
+  <div class="rules-modal" id="rulesModal" role="dialog" aria-modal="true" aria-label="Rules">
+    <div class="rules-card">
+      <button type="button" class="rules-close" id="rulesClose" aria-label="Close rules">✕</button>
+      <h2 class="rules-title">Rules</h2>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🚨</span>Nothing saved</h2>
+          <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🔞</span>Adults only</h2>
+          <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🤝</span>Be respectful</h2>
+          <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🧼</span>Keep it clean</h2>
+          <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🔒</span>Stay private</h2>
+          <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🚫</span>No ads or scams</h2>
+          <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🙋</span>Humans only</h2>
+          <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
+        </div>
+        <div class="rule-card">
+          <h2><span class="rule-ico" aria-hidden="true">🚩</span>Report rule breakers</h2>
+          <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -718,6 +718,75 @@ button { font-family: inherit; }
   color: rgba(255, 255, 255, 0.92);
 }
 
+.rules-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 9, 8, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.rules-modal.visible { display: flex; }
+
+.rules-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 20px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  animation: bs-fade 0.22s ease both;
+}
+
+.rules-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+}
+
+.rules-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.rules-close:hover {
+  color: var(--text);
+  background: var(--card-2);
+  border-color: var(--border-strong);
+}
+
+.rules-close:active { transform: scale(0.94); }
+
 .toast {
   position: fixed;
   left: 50%;
@@ -1172,6 +1241,25 @@ button { font-family: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+.rules-btn {
+  padding: 8px 20px;
+  font-size: 13.5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.rules-btn:hover {
+  color: var(--text);
+  background: var(--card-2);
+  border-color: var(--border-strong);
+}
+
+.rules-btn:active { transform: scale(0.97); }
+
 .rules-grid {
   width: 100%;
   margin-top: 16px;
@@ -1216,5 +1304,24 @@ button { font-family: inherit; }
   .hero { gap: 14px; }
   .hero-title { font-size: 38px; }
   .hero-sub { font-size: 15px; }
-  .rules-grid { grid-template-columns: 1fr; gap: 10px; }
+  .rules-btn {
+  padding: 8px 20px;
+  font-size: 13.5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.rules-btn:hover {
+  color: var(--text);
+  background: var(--card-2);
+  border-color: var(--border-strong);
+}
+
+.rules-btn:active { transform: scale(0.97); }
+
+.rules-grid { grid-template-columns: 1fr; gap: 10px; }
 }
