@@ -1,0 +1,6 @@
+node_modules/
+data/bs.db
+data/bs.db-shm
+data/bs.db-wal
+*.log
+.env

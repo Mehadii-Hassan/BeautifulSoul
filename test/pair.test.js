@@ -1,0 +1,310 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+let passCount = 0;
+let failCount = 0;
+const failed = [];
+
+function report(name, ok, detail) {
+  if (ok) passCount += 1;
+  else {
+    failCount += 1;
+    failed.push(name + (detail ? ' -> ' + detail : ''));
+  }
+  console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (ok ? '' : '  [' + (detail || '') + ']'));
+}
+
+function assertCond(name, ok, detail) {
+  report(name, ok, detail || '');
+}
+
+function assertEq(name, actual, expected) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  report(name, a === e, 'expected ' + e + ', got ' + a);
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function rmDbFiles() {
+  const dataDir = path.join(__dirname, '..', 'data');
+  for (const f of ['bs.db', 'bs.db-wal', 'bs.db-shm']) {
+    try {
+      fs.rmSync(path.join(dataDir, f), { force: true });
+    } catch (e) {
+      /* ignore */
+    }
+  }
+}
+
+async function main() {
+  const { io: SocketIOClient } = require('socket.io-client');
+
+  rmDbFiles();
+  const { spawn } = require('node:child_process');
+  const server = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: Object.assign({}, process.env, { PORT: '3999' }),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let serverLog = '';
+  server.stdout.on('data', (d) => { serverLog += d; });
+  server.stderr.on('data', (d) => { serverLog += d; });
+
+  async function waitReady() {
+    for (let i = 0; i < 50; i++) {
+      try {
+        const res = await fetch('http://localhost:3999/api/health');
+        if (res.ok) {
+          const body = await res.json();
+          assertEq('GET /api/health', body, { ok: true, name: 'Beautiful Soul' });
+          return;
+        }
+      } catch (e) {
+        /* retry */
+      }
+      await sleep(100);
+    }
+    throw new Error('server did not become ready on port 3999. server log: ' + serverLog.slice(-400));
+  }
+
+  function connectClient(sessionKey, ip) {
+    return new Promise((resolve, reject) => {
+      const sock = SocketIOClient('http://localhost:3999', {
+        auth: { sessionKey },
+        extraHeaders: { 'x-forwarded-for': ip },
+        transports: ['websocket'],
+        reconnection: false,
+        timeout: 3000,
+      });
+      sock.on('connect', () => resolve(sock));
+      sock.on('connect_error', (err) => reject(new Error('connect_error: ' + err.message)));
+    });
+  }
+
+  function waitFor(sock, event, timeout = 3000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        sock.off(event, handler);
+        reject(new Error('timeout waiting for "' + event + '" on ' + (sock.sessionKeyLabel || 'client')));
+      }, timeout);
+      const handler = (data) => {
+        clearTimeout(timer);
+        sock.off(event, handler);
+        resolve(data);
+      };
+      sock.on(event, handler);
+    });
+  }
+
+  await waitReady();
+
+  const wordsPath = path.join(__dirname, '..', 'data', 'abuse-words.txt');
+  const abuseWord = fs
+    .readFileSync(wordsPath, 'utf8')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))[0]
+    .toLowerCase();
+  assertCond('abuse-words.txt: picked test word', typeof abuseWord === 'string' && abuseWord.length > 0, abuseWord);
+
+  // (1) pairing A+B
+  const A = await connectClient('sessA1234', '10.0.0.1');
+  A.sessionKeyLabel = 'A';
+  const B = await connectClient('sessB5678', '10.0.0.2');
+  B.sessionKeyLabel = 'B';
+  const searchingP = waitFor(A, 'searching');
+  A.emit('find');
+  const searching = await searchingP;
+  assertCond('1. A find -> searching with position', searching && typeof searching.position === 'number', JSON.stringify(searching));
+
+  const pairA = waitFor(A, 'paired');
+  const pairB = waitFor(B, 'paired');
+  B.emit('find');
+  const [pA, pB] = await Promise.all([pairA, pairB]);
+  assertCond('1. both paired with same roomId', pA && pB && pA.roomId === pB.roomId && typeof pA.roomId === 'string', 'A=' + JSON.stringify(pA) + ' B=' + JSON.stringify(pB));
+  const roomId = pA.roomId;
+
+  // (2) msg relay
+  const msgP = waitFor(B, 'msg');
+  A.emit('msg', { roomId, text: 'hi' });
+  const msg = await msgP;
+  assertCond('2. B receives msg from A', msg && msg.roomId === roomId && msg.text === 'hi' && typeof msg.at === 'number', JSON.stringify(msg));
+
+  // (3) typing relay both ways
+  const typingB = waitFor(B, 'typing');
+  A.emit('typing', { roomId, on: true });
+  const tB = await typingB;
+  assertCond('3a. typing A->B relayed', tB && tB.roomId === roomId && tB.on === true, JSON.stringify(tB));
+  const typingA = waitFor(A, 'typing');
+  B.emit('typing', { roomId, on: false });
+  const tA = await typingA;
+  assertCond('3b. typing B->A relayed', tA && tA.roomId === roomId && tA.on === false, JSON.stringify(tA));
+
+  // (4) report: A reports B -> B flat-banned 5 min, pair closed
+  const orderSeen = [];
+  const ordBanned = () => orderSeen.push('banned');
+  const ordLeft = () => orderSeen.push('partner-left');
+  B.on('banned', ordBanned);
+  B.on('partner-left', ordLeft);
+
+  const bannedBP = waitFor(B, 'banned');
+  const leftBP = waitFor(B, 'partner-left');
+  const reportAckP = new Promise((resolve) => A.emit('report', { roomId, reason: 'test report' }, resolve));
+  const [bannedB, leftB, reportAck] = await Promise.all([bannedBP, leftBP, reportAckP]);
+  B.off('banned', ordBanned);
+  B.off('partner-left', ordLeft);
+
+  assertCond(
+    '4a. B banned via report: until ~= now+5min (+-2s), minutes=5, notice',
+    bannedB &&
+      typeof bannedB.until === 'number' &&
+      Math.abs(bannedB.until - (Date.now() + 5 * 60000)) < 2000 &&
+      bannedB.minutes === 5 &&
+      bannedB.notice === 'Someone reported you — you are blocked for 5 minutes',
+    JSON.stringify(bannedB)
+  );
+  assertCond(
+    '4b. B partner-left AFTER banned',
+    leftB && leftB.roomId === roomId && orderSeen.join(',') === 'banned,partner-left',
+    JSON.stringify(leftB) + ' order=' + orderSeen.join(',')
+  );
+  assertCond(
+    '4c. A report ack ok + notice',
+    reportAck && reportAck.ok === true && reportAck.notice === 'Report submitted — saved for review',
+    JSON.stringify(reportAck)
+  );
+
+  // (5) B tries find -> banned again
+  const findBannedP = waitFor(B, 'banned');
+  B.emit('find');
+  const findBanned = await findBannedP;
+  assertCond('5. B find after report -> banned again', findBanned && typeof findBanned.until === 'number' && findBanned.until > Date.now() && findBanned.notice === 'You are temporarily blocked due to abusive language or a report', JSON.stringify(findBanned));
+
+  // (6) report row in db with against suffix
+  await sleep(200);
+  const queryScript =
+    "const { db } = require('./src/db');\n" +
+    "const row = db.prepare('SELECT session_key, reason FROM reports WHERE session_key = ?').get('sessA1234') || null;\n" +
+    "console.log(JSON.stringify(row));\n" +
+    "process.exit(0);";
+  const rowJson = await new Promise((resolve, reject) => {
+    const q = spawn(process.execPath, ['-e', queryScript], { cwd: path.join(__dirname, '..') });
+    let out = '';
+    q.stdout.on('data', (d) => { out += d; });
+    q.stderr.on('data', (d) => { out += d; });
+    q.on('exit', (code) => (code === 0 ? resolve(out.trim()) : reject(new Error('report-row query failed: ' + out))));
+  });
+  const row = JSON.parse(rowJson);
+  assertCond(
+    '6. report row persisted with against suffix',
+    !!row && row.session_key === 'sessA1234' && row.reason === 'test report | against: sessB5678',
+    JSON.stringify(row)
+  );
+
+  // (7) A can pair with C normally after report
+  const C = await connectClient('sessC9012', '10.0.0.3');
+  C.sessionKeyLabel = 'C';
+  const pairAP = waitFor(A, 'paired');
+  const pairCP = waitFor(C, 'paired');
+  A.emit('find');
+  C.emit('find');
+  const [pA2, pC2] = await Promise.all([pairAP, pairCP]);
+  assertCond('7. A+C paired same roomId after report', pA2 && pC2 && pA2.roomId === pC2.roomId, 'A=' + JSON.stringify(pA2) + ' C=' + JSON.stringify(pC2));
+  const roomId2 = pA2.roomId;
+
+  // (8) voice relay + rtc-signal
+  const vreqP = waitFor(A, 'voice-request');
+  C.emit('voice-request', { roomId: roomId2 });
+  const vreq = await vreqP;
+  assertCond('8a. voice-request relayed C->A', vreq && vreq.roomId === roomId2, JSON.stringify(vreq));
+
+  const vaccP = waitFor(C, 'voice-accepted');
+  A.emit('voice-accept', { roomId: roomId2 });
+  const vacc = await vaccP;
+  assertCond('8b. voice-accept relayed A->C as voice-accepted', vacc && vacc.roomId === roomId2, JSON.stringify(vacc));
+
+  const signalP = waitFor(C, 'rtc-signal');
+  const signalData = { type: 'offer', sdp: 'x' };
+  A.emit('rtc-signal', { roomId: roomId2, data: signalData });
+  const sig = await signalP;
+  assertCond('8c. rtc-signal relayed A->C with same data', sig && sig.roomId === roomId2 && JSON.stringify(sig.data) === JSON.stringify(signalData), JSON.stringify(sig));
+
+  // (9) skip
+  const left2P = waitFor(C, 'partner-left');
+  A.emit('skip', { roomId: roomId2 });
+  const left2 = await left2P;
+  assertCond('9. A skip -> C partner-left', left2 && left2.roomId === roomId2, JSON.stringify(left2));
+
+  // (10) abuse message -> banned + partner-left
+  const pairAP2 = waitFor(A, 'paired');
+  const pairCP2 = waitFor(C, 'paired');
+  A.emit('find');
+  C.emit('find');
+  const [pA3, pC3] = await Promise.all([pairAP2, pairCP2]);
+  assertCond('10a. A+C paired again', pA3 && pC3 && pA3.roomId === pC3.roomId, 'A=' + JSON.stringify(pA3) + ' C=' + JSON.stringify(pC3));
+  const roomId3 = pA3.roomId;
+
+  const bannedP = waitFor(A, 'banned');
+  const left3P = waitFor(C, 'partner-left');
+  A.emit('msg', { roomId: roomId3, text: 'tui ekta ' + abuseWord });
+  const banned = await bannedP;
+  const left3 = await left3P;
+  assertCond(
+    '10b. A banned on abuse msg (until>now, minutes=10)',
+    banned && typeof banned.until === 'number' && banned.until > Date.now() && banned.minutes === 10 && banned.notice === 'You are blocked for 10 minutes due to abusive language. Penalties increase with each offense.',
+    JSON.stringify(banned)
+  );
+  assertCond('10c. C gets partner-left', left3 && left3.roomId === roomId3, JSON.stringify(left3));
+
+  // (11) A reconnects -> find -> banned again
+  A.disconnect();
+  await sleep(200);
+  const A2 = await connectClient('sessA1234', '10.0.0.1');
+  A2.sessionKeyLabel = 'A2';
+  const bannedAgainP = waitFor(A2, 'banned');
+  A2.emit('find');
+  const bannedAgain = await bannedAgainP;
+  assertCond('11. A reconnect + find -> banned again', bannedAgain && typeof bannedAgain.until === 'number' && bannedAgain.until > Date.now() && bannedAgain.notice === 'You are temporarily blocked due to abusive language or a report', JSON.stringify(bannedAgain));
+
+  // (12) /api/online counts sane
+  const onlineRes = await fetch('http://localhost:3999/api/online');
+  const onlineBody = await onlineRes.json();
+  assertCond(
+    '12. GET /api/online sane',
+    onlineRes.ok && Number.isInteger(onlineBody.online) && onlineBody.online >= 3 && onlineBody.activePairs === 0,
+    JSON.stringify(onlineBody)
+  );
+
+  [A2, B, C].forEach((s) => s.disconnect());
+  await sleep(100);
+
+  const serverExited = new Promise((resolve) => server.once('exit', (code) => resolve(code)));
+  server.kill();
+  const exitCode = await serverExited;
+  await sleep(100);
+
+  rmDbFiles();
+  const dbGone =
+    !fs.existsSync(path.join(__dirname, '..', 'data', 'bs.db')) &&
+    !fs.existsSync(path.join(__dirname, '..', 'data', 'bs.db-wal')) &&
+    !fs.existsSync(path.join(__dirname, '..', 'data', 'bs.db-shm'));
+  assertCond('cleanup: server stopped, data/bs.db (+wal/shm) deleted', dbGone, 'server exit=' + exitCode);
+
+  console.log('\n' + passCount + ' passed, ' + failCount + ' failed');
+  if (failCount > 0) {
+    console.log('Failed checks:');
+    for (const f of failed) console.log(' - ' + f);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+main().catch((err) => {
+  console.log('FAIL  fatal: ' + (err && err.stack ? err.stack : err));
+  process.exit(1);
+});

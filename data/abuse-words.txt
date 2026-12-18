@@ -1,0 +1,15 @@
+# এই ফাইলে অশালীন/অপমানজনক শব্দ যোগ করুন (প্রতি লাইনে একটি)।
+# চ্যাটে এই শব্দ ধরা পড়লে sender ১০ মিনিট block হবে,
+# প্রতিবার সময় দ্বিগুণ হবে।
+kutta
+gadha
+harami
+oshobho
+beizzoti
+ওস্যাভ
+বেইজ্জাত
+stupid
+idiot
+nonsense
+chagol
+boka
