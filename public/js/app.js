@@ -959,6 +959,288 @@
     }
   }
 
+  function initStoriesCarousel() {
+    var root = byId('storiesCarousel');
+    var track = byId('storyTrack');
+    if (!root || !track || track.getAttribute('data-car-bound') === '1') return;
+    track.setAttribute('data-car-bound', '1');
+    var slides = [];
+    for (var s = 0; s < track.children.length; s++) slides.push(track.children[s]);
+    var count = slides.length;
+    if (!count) return;
+    var dotsWrap = byId('storyDots');
+    var dots = [];
+    if (dotsWrap) {
+      for (var d = 0; d < count; d++) {
+        (function (n) {
+          var dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'story-dot';
+          dot.setAttribute('aria-label', 'Go to story ' + n);
+          dot.addEventListener('click', function () { go(n - 1); restartAuto(); });
+          dotsWrap.appendChild(dot);
+          dots.push(dot);
+        })(d + 1);
+      }
+    }
+    var index = 0;
+    var timer = null;
+    var hovering = false;
+    var focused = false;
+    var reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+    function apply() {
+      track.style.transform = 'translateX(' + (-index * 100) + '%)';
+      for (var i = 0; i < count; i++) {
+        var active = i === index;
+        slides[i].classList.toggle('is-active', active);
+        slides[i].setAttribute('aria-hidden', active ? 'false' : 'true');
+      }
+      for (var k = 0; k < dots.length; k++) {
+        if (k === index) dots[k].setAttribute('aria-current', 'true');
+        else dots[k].removeAttribute('aria-current');
+      }
+    }
+
+    function go(i) {
+      index = ((i % count) + count) % count;
+      apply();
+    }
+
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function startAuto() {
+      stopAuto();
+      if (reduced || count < 2 || hovering || focused || document.hidden) return;
+      timer = setInterval(function () {
+        if (document.hidden) return;
+        go(index + 1);
+      }, 7000);
+    }
+
+    function syncAuto() {
+      if (hovering || focused || document.hidden) stopAuto();
+      else startAuto();
+    }
+
+    function restartAuto() { startAuto(); }
+
+    var prevBtn = byId('storyPrev');
+    var nextBtn = byId('storyNext');
+    if (prevBtn) prevBtn.addEventListener('click', function () { go(index - 1); restartAuto(); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { go(index + 1); restartAuto(); });
+
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.keyCode === 37) { e.preventDefault(); go(index - 1); restartAuto(); }
+      else if (e.key === 'ArrowRight' || e.keyCode === 39) { e.preventDefault(); go(index + 1); restartAuto(); }
+    });
+
+    root.addEventListener('mouseenter', function () { hovering = true; syncAuto(); });
+    root.addEventListener('mouseleave', function () { hovering = false; syncAuto(); });
+    root.addEventListener('focusin', function () { focused = true; syncAuto(); });
+    root.addEventListener('focusout', function () {
+      window.setTimeout(function () {
+        try { focused = root.matches(':focus-within'); } catch (err) { focused = false; }
+        syncAuto();
+      }, 0);
+    });
+    document.addEventListener('visibilitychange', syncAuto);
+
+    var viewport = byId('storyViewport');
+    if (viewport) {
+      var startX = 0;
+      var startY = 0;
+      var swiping = false;
+      viewport.addEventListener('pointerdown', function (e) {
+        swiping = true;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      viewport.addEventListener('pointermove', function (e) {
+        if (!swiping) return;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) && viewport.setPointerCapture) {
+          try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+      viewport.addEventListener('pointerup', function (e) {
+        if (!swiping) return;
+        swiping = false;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) go(index + 1); else go(index - 1);
+          restartAuto();
+        }
+      });
+      viewport.addEventListener('pointercancel', function () { swiping = false; });
+    }
+
+    apply();
+    startAuto();
+  }
+
+  function initFaqAccordion() {
+    var root = byId('faqAccordion');
+    if (!root || root.getAttribute('data-acc-bound') === '1') return;
+    root.setAttribute('data-acc-bound', '1');
+    var items = [];
+    var nodes = root.querySelectorAll('.acc-item');
+    for (var i = 0; i < nodes.length; i++) items.push(nodes[i]);
+    for (var j = 0; j < items.length; j++) {
+      (function (item) {
+        var btn = item.querySelector('.acc-btn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var wasOpen = item.classList.contains('open');
+          for (var k = 0; k < items.length; k++) {
+            items[k].classList.remove('open');
+            var b = items[k].querySelector('.acc-btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+          }
+          if (!wasOpen) {
+            item.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      })(items[j]);
+    }
+  }
+
+  function initFeedbackForm() {
+    var form = byId('feedbackForm');
+    if (!form || form.getAttribute('data-fb-bound') === '1') return;
+    form.setAttribute('data-fb-bound', '1');
+    var nameInput = byId('fbName');
+    var email = byId('fbEmail');
+    var msg = byId('fbMessage');
+    var countEl = byId('fbMessageCount');
+    var banner = byId('feedbackBanner');
+    var submitBtn = byId('feedbackSubmit');
+    var sending = false;
+
+    function errElFor(input) { return byId(input.id + '-error'); }
+
+    function setError(input, text) {
+      var errEl = errElFor(input);
+      if (!errEl) return;
+      if (text) {
+        input.classList.add('is-invalid');
+        input.setAttribute('aria-invalid', 'true');
+        var desc = input.getAttribute('aria-describedby') || '';
+        if (desc.indexOf(errEl.id) === -1) input.setAttribute('aria-describedby', (desc ? desc + ' ' : '') + errEl.id);
+        errEl.textContent = text;
+        errEl.hidden = false;
+      } else {
+        input.classList.remove('is-invalid');
+        input.removeAttribute('aria-invalid');
+        errEl.textContent = '';
+        errEl.hidden = true;
+      }
+    }
+
+    function validateEmail(show) {
+      var v = email.value.trim();
+      if (!v) { setError(email, ''); return true; }
+      var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      if (!ok) { if (show) setError(email, 'Enter a valid email address, or leave it empty.'); return false; }
+      setError(email, '');
+      return true;
+    }
+
+    function validateMessage(show) {
+      var v = msg.value.trim();
+      if (!v) { if (show) setError(msg, 'Please write a short message first.'); return false; }
+      if (v.length < 10) { if (show) setError(msg, 'A few more words, please \u2014 at least 10 characters.'); return false; }
+      setError(msg, '');
+      return true;
+    }
+
+    function showBanner() {
+      if (!banner) return;
+      banner.textContent = "Couldn't send right now \u2014 try again in a bit.";
+      banner.hidden = false;
+    }
+
+    function showDone() {
+      form.innerHTML =
+        '<div class="feedback-done">' +
+        '<span class="feedback-done-ico" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+        '</span>' +
+        '<p class="feedback-done-title" role="status">Thanks \u2014 your feedback reached us.</p>' +
+        '<p class="feedback-done-sub">We read every message. If you left an email, we may reply.</p>' +
+        '</div>';
+    }
+
+    if (msg && countEl) {
+      countEl.textContent = '0 / 1000';
+      msg.addEventListener('input', function () {
+        countEl.textContent = msg.value.length + ' / 1000';
+        if (msg.classList.contains('is-invalid')) validateMessage(true);
+      });
+    }
+    if (email) {
+      email.addEventListener('blur', function () { validateEmail(true); });
+      email.addEventListener('input', function () { if (email.classList.contains('is-invalid')) validateEmail(true); });
+    }
+    if (msg) msg.addEventListener('blur', function () { validateMessage(true); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (sending) return;
+      if (banner) banner.hidden = true;
+      var okEmail = email ? validateEmail(true) : true;
+      var okMsg = msg ? validateMessage(true) : true;
+      if (!okEmail || !okMsg) {
+        var firstInvalid = form.querySelector('.is-invalid');
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+      var payload = {
+        name: nameInput ? nameInput.value.trim() : '',
+        email: email ? email.value.trim() : '',
+        message: msg ? msg.value.trim() : ''
+      };
+      sending = true;
+      if (submitBtn) submitBtn.disabled = true;
+      fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (res.status === 201) {
+          showDone();
+          return null;
+        }
+        if (res.status === 400) {
+          return res.json().then(function (data) {
+            var fields = (data && data.fields) || {};
+            var keys = Object.keys(fields);
+            for (var i = 0; i < keys.length; i++) {
+              var key = keys[i];
+              var map = { name: nameInput, email: email, message: msg };
+              var input = map[key];
+              if (input) setError(input, String(fields[key]));
+            }
+            var firstInvalid = form.querySelector('.is-invalid');
+            if (firstInvalid) firstInvalid.focus();
+          }).catch(function () { showBanner(); });
+        }
+        showBanner();
+        return null;
+      }).catch(function () {
+        showBanner();
+      }).then(function () {
+        sending = false;
+        if (submitBtn) submitBtn.disabled = false;
+      });
+    });
+  }
   function bindUI() {
     var findMale = byId('findMaleBtn');
     if (findMale) findMale.addEventListener('click', function () { onFind('male'); });
@@ -1053,6 +1335,14 @@
         closeGenderModal();
       }
     });
+    var backToTop = byId('backToTop');
+    if (backToTop) {
+      backToTop.addEventListener('click', function () {
+        var reduced = false;
+        try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      });
+    }
     typingStripEl();
     remoteAudioEl();
   }
@@ -1062,6 +1352,7 @@
     var header = byId('bsHeader');
     var progress = byId('scrollProgress');
     var stage = document.querySelector('.stage');
+    var backToTopBtn = byId('backToTop');
     var ticking = false;
 
     function scrollState() {
@@ -1083,6 +1374,7 @@
         progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
       }
       if (header) header.classList.toggle('is-scrolled', s.top > 24);
+      if (backToTopBtn) backToTopBtn.classList.toggle('visible', s.top > 600);
     }
 
     function onScroll() {
@@ -1286,6 +1578,9 @@
     initReveal();
     initHowTabs();
     initRulesAccordion();
+    initStoriesCarousel();
+    initFaqAccordion();
+    initFeedbackForm();
     initHeroMotion();
   }
 
