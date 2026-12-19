@@ -29,10 +29,7 @@
   var lastWant = null;
   var pendingFind = null;
 
-  function el(id) {
-    return document.getElementById(id);
-  }
-
+  // == Helpers ==
   function byId() {
     for (var i = 0; i < arguments.length; i++) {
       var n = document.getElementById(arguments[i]);
@@ -45,6 +42,7 @@
     return (n < 10 ? '0' : '') + n;
   }
 
+  // == Session key ==
   function getSessionKey() {
     try {
       var saved = localStorage.getItem(SESSION_KEY);
@@ -63,6 +61,7 @@
     return hex;
   }
 
+  // == Toast ==
   function toast(msg) {
     var t = byId('toast');
     if (!t) return;
@@ -72,20 +71,21 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3000);
   }
 
+  // == State machine ==
   function showHide(node, on) {
     if (node) node.classList.toggle('visible', !!on);
   }
 
   var STATE_IDS = {
-    idle: ['stateIdle', 'state-idle'],
-    searching: ['stateSearching', 'state-searching'],
-    paired: ['statePaired', 'state-paired']
+    idle: 'state-idle',
+    searching: 'state-searching',
+    paired: 'state-paired'
   };
   var stateHideTimers = {};
   var stateShowTimers = {};
 
   function stateNode(key) {
-    return byId(STATE_IDS[key][0], STATE_IDS[key][1]);
+    return byId(STATE_IDS[key]);
   }
 
   function motionReduced() {
@@ -122,19 +122,20 @@
     var target = stateNode(next);
     if (!target) return;
     if (stateShowTimers[next]) { clearTimeout(stateShowTimers[next]); stateShowTimers[next] = null; }
-    var reveal = function () {
+    var show = function () {
       if (stateHideTimers[next]) { clearTimeout(stateHideTimers[next]); stateHideTimers[next] = null; }
       stateShowTimers[next] = null;
       target.hidden = false;
       showHide(target, true);
     };
     if (reduced || !fading) {
-      reveal();
+      show();
     } else {
-      stateShowTimers[next] = setTimeout(reveal, 300);
+      stateShowTimers[next] = setTimeout(show, 300);
     }
   }
 
+  // == Theme ==
   function initTheme() {
     var root = document.documentElement;
     var saved = null;
@@ -152,9 +153,8 @@
     }
   }
 
+  // == Online count ==
   function onlineCountEl() {
-    var c = document.querySelector('.online-count');
-    if (c) return c;
     return byId('onlineCount');
   }
 
@@ -173,6 +173,7 @@
       .catch(function () {});
   }
 
+  // == Typing ==
   function typingStripEl() {
     var strip = byId('typingStrip');
     if (!strip) {
@@ -215,6 +216,37 @@
     showTyping(false);
   }
 
+  function stopTypingSend() {
+    if (typingDebounce) { clearTimeout(typingDebounce); typingDebounce = null; }
+    if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
+    if (typingOn) {
+      typingOn = false;
+      if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
+    }
+  }
+
+  function onInputTyping() {
+    if (appState !== 'paired' || !roomId) return;
+    if (!typingOn) {
+      typingOn = true;
+      if (socket) socket.emit('typing', { roomId: roomId, on: true });
+      if (typingKeepAlive) clearInterval(typingKeepAlive);
+      typingKeepAlive = setInterval(function () {
+        if (typingOn && socket && roomId) socket.emit('typing', { roomId: roomId, on: true });
+      }, 2000);
+    }
+    if (typingDebounce) clearTimeout(typingDebounce);
+    typingDebounce = setTimeout(function () {
+      typingDebounce = null;
+      if (typingOn) {
+        typingOn = false;
+        if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
+        if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
+      }
+    }, 1200);
+  }
+
+  // == Chat ==
   function clearChat() {
     var area = byId('chatArea');
     if (!area) return;
@@ -252,15 +284,6 @@
     pinChatBottom();
   }
 
-  function stopTypingSend() {
-    if (typingDebounce) { clearTimeout(typingDebounce); typingDebounce = null; }
-    if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
-    if (typingOn) {
-      typingOn = false;
-      if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
-    }
-  }
-
   function sendMessage() {
     if (appState !== 'paired' || !roomId) return;
     var input = byId('msgInput');
@@ -277,27 +300,7 @@
     if (socket) socket.emit('msg', { roomId: roomId, text: text });
   }
 
-  function onInputTyping() {
-    if (appState !== 'paired' || !roomId) return;
-    if (!typingOn) {
-      typingOn = true;
-      if (socket) socket.emit('typing', { roomId: roomId, on: true });
-      if (typingKeepAlive) clearInterval(typingKeepAlive);
-      typingKeepAlive = setInterval(function () {
-        if (typingOn && socket && roomId) socket.emit('typing', { roomId: roomId, on: true });
-      }, 2000);
-    }
-    if (typingDebounce) clearTimeout(typingDebounce);
-    typingDebounce = setTimeout(function () {
-      typingDebounce = null;
-      if (typingOn) {
-        typingOn = false;
-        if (typingKeepAlive) { clearInterval(typingKeepAlive); typingKeepAlive = null; }
-        if (socket && roomId) socket.emit('typing', { roomId: roomId, on: false });
-      }
-    }, 1200);
-  }
-
+  // == Report ==
   var REPORT_ACK_MS = 8000;
   var REPORT_FAIL_MSG = 'Report could not be sent \u2014 please try again';
   var REPORT_OK_FALLBACK = 'Report submitted \u2014 saved for review';
@@ -334,17 +337,6 @@
     });
   }
 
-  function sendReportText() {
-    var input = byId('reportInput');
-    if (!input) return;
-    var reason = (input.value || '').trim();
-    if (reason.length < 1 || reason.length > 300) {
-      toast('Write a report reason (1-300 characters)');
-      return;
-    }
-    emitReport(reason, function () { input.value = ''; });
-  }
-
   function sendReportChoice(reason) {
     if (typeof reason !== 'string') return;
     reason = reason.trim();
@@ -352,6 +344,7 @@
     emitReport(reason, closeReportPopover);
   }
 
+  // == Ban ==
   function showBan(p) {
     var until = Number(p && p.until) || 0;
     if (!until || until <= Date.now()) return;
@@ -380,6 +373,7 @@
     banInterval = setInterval(tick, 1000);
   }
 
+  // == Voice / WebRTC ==
   function getMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return Promise.reject(new Error('no-mic-api'));
@@ -651,6 +645,7 @@
     }
   }
 
+  // == Gender ==
   function getSelfGender() {
     try {
       var g = localStorage.getItem(GENDER_KEY);
@@ -673,6 +668,7 @@
     if (row) row.hidden = !g;
   }
 
+  // == Find / match ==
   function setSearchLabel(want) {
     var label = byId('searchLabel');
     if (!label) {
@@ -684,7 +680,7 @@
   }
 
   function setFindDisabled(disabled) {
-    var ids = ['findBtn', 'findMaleBtn', 'findFemaleBtn'];
+    var ids = ['findMaleBtn', 'findFemaleBtn'];
     for (var i = 0; i < ids.length; i++) {
       var b = byId(ids[i]);
       if (b) b.disabled = !!disabled;
@@ -770,6 +766,7 @@
     emitFind();
   }
 
+  // == Socket lifecycle ==
   function ensureSocket() {
     if (socket) return true;
     if (typeof io !== 'function') {
@@ -895,404 +892,7 @@
     return true;
   }
 
-  function initHowTabs() {
-    var tablist = document.querySelector('.how-tablist');
-    if (!tablist || tablist.getAttribute('data-tabs-bound') === '1') return;
-    tablist.setAttribute('data-tabs-bound', '1');
-    var tabs = [];
-    var nodes = tablist.querySelectorAll('[role="tab"]');
-    for (var i = 0; i < nodes.length; i++) tabs.push(nodes[i]);
-    if (!tabs.length) return;
-    var panels = [];
-    for (var p = 0; p < tabs.length; p++) panels.push(byId(tabs[p].getAttribute('aria-controls')));
-    var ink = tablist.querySelector('.how-tab-ink');
-    var reduced = false;
-    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    var current = 0;
-
-    function moveInk(tab) {
-      if (!ink || !tab) return;
-      ink.style.left = tab.offsetLeft + 'px';
-      ink.style.width = tab.offsetWidth + 'px';
-    }
-
-    function select(idx, focusTab) {
-      if (idx < 0) idx = tabs.length - 1;
-      if (idx > tabs.length - 1) idx = 0;
-      current = idx;
-      for (var k = 0; k < tabs.length; k++) {
-        var on = k === idx;
-        var tab = tabs[k];
-        var panel = panels[k];
-        tab.setAttribute('aria-selected', on ? 'true' : 'false');
-        tab.setAttribute('tabindex', on ? '0' : '-1');
-        if (!panel) continue;
-        if (on) {
-          if (panel.hidden) {
-            panel.hidden = false;
-            panel.classList.remove('is-shown');
-            if (reduced || typeof window.requestAnimationFrame !== 'function') {
-              panel.classList.add('is-shown');
-            } else {
-              window.requestAnimationFrame(function () {
-                window.requestAnimationFrame(function () { panel.classList.add('is-shown'); });
-              });
-            }
-          } else {
-            panel.classList.add('is-shown');
-          }
-        } else if (!panel.hidden) {
-          panel.classList.remove('is-shown');
-          if (reduced) {
-            panel.hidden = true;
-          } else {
-            (function (pnl) {
-              window.setTimeout(function () {
-                if (!pnl.classList.contains('is-shown')) pnl.hidden = true;
-              }, 340);
-            })(panel);
-          }
-        }
-      }
-      moveInk(tabs[idx]);
-      if (focusTab && tabs[idx]) tabs[idx].focus();
-    }
-
-    for (var c = 0; c < tabs.length; c++) {
-      (function (n) {
-        tabs[n].addEventListener('click', function () {
-          if (n !== current) select(n, false);
-        });
-      })(c);
-    }
-
-    tablist.addEventListener('keydown', function (e) {
-      var idx = null;
-      if (e.key === 'ArrowRight') idx = current + 1;
-      else if (e.key === 'ArrowLeft') idx = current - 1;
-      else if (e.key === 'Home') idx = 0;
-      else if (e.key === 'End') idx = tabs.length - 1;
-      if (idx === null) return;
-      e.preventDefault();
-      select(idx, true);
-    });
-
-    window.addEventListener('resize', function () { moveInk(tabs[current]); });
-    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-      document.fonts.ready.then(function () { moveInk(tabs[current]); });
-    }
-    moveInk(tabs[current]);
-  }
-
-  function initRulesAccordion() {
-    var root = byId('rulesAccordion');
-    if (!root || root.getAttribute('data-acc-bound') === '1') return;
-    root.setAttribute('data-acc-bound', '1');
-    var items = [];
-    var nodes = root.querySelectorAll('.acc-item');
-    for (var i = 0; i < nodes.length; i++) items.push(nodes[i]);
-    for (var j = 0; j < items.length; j++) {
-      (function (item) {
-        var btn = item.querySelector('.acc-btn');
-        if (!btn) return;
-        btn.addEventListener('click', function () {
-          var wasOpen = item.classList.contains('open');
-          for (var k = 0; k < items.length; k++) {
-            items[k].classList.remove('open');
-            var b = items[k].querySelector('.acc-btn');
-            if (b) b.setAttribute('aria-expanded', 'false');
-          }
-          if (!wasOpen) {
-            item.classList.add('open');
-            btn.setAttribute('aria-expanded', 'true');
-          }
-        });
-      })(items[j]);
-    }
-  }
-
-  function initStoriesCarousel() {
-    var root = byId('storiesCarousel');
-    var track = byId('storyTrack');
-    if (!root || !track || track.getAttribute('data-car-bound') === '1') return;
-    track.setAttribute('data-car-bound', '1');
-    var slides = [];
-    for (var s = 0; s < track.children.length; s++) slides.push(track.children[s]);
-    var count = slides.length;
-    if (!count) return;
-    var dotsWrap = byId('storyDots');
-    var dots = [];
-    if (dotsWrap) {
-      for (var d = 0; d < count; d++) {
-        (function (n) {
-          var dot = document.createElement('button');
-          dot.type = 'button';
-          dot.className = 'story-dot';
-          dot.setAttribute('aria-label', 'Go to story ' + n);
-          dot.addEventListener('click', function () { go(n - 1); restartAuto(); });
-          dotsWrap.appendChild(dot);
-          dots.push(dot);
-        })(d + 1);
-      }
-    }
-    var index = 0;
-    var timer = null;
-    var hovering = false;
-    var focused = false;
-    var reduced = false;
-    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-
-    function apply() {
-      track.style.transform = 'translateX(' + (-index * 100) + '%)';
-      for (var i = 0; i < count; i++) {
-        var active = i === index;
-        slides[i].classList.toggle('is-active', active);
-        slides[i].setAttribute('aria-hidden', active ? 'false' : 'true');
-      }
-      for (var k = 0; k < dots.length; k++) {
-        if (k === index) dots[k].setAttribute('aria-current', 'true');
-        else dots[k].removeAttribute('aria-current');
-      }
-    }
-
-    function go(i) {
-      index = ((i % count) + count) % count;
-      apply();
-    }
-
-    function stopAuto() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
-
-    function startAuto() {
-      stopAuto();
-      if (reduced || count < 2 || hovering || focused || document.hidden) return;
-      timer = setInterval(function () {
-        if (document.hidden) return;
-        go(index + 1);
-      }, 7000);
-    }
-
-    function syncAuto() {
-      if (hovering || focused || document.hidden) stopAuto();
-      else startAuto();
-    }
-
-    function restartAuto() { startAuto(); }
-
-    var prevBtn = byId('storyPrev');
-    var nextBtn = byId('storyNext');
-    if (prevBtn) prevBtn.addEventListener('click', function () { go(index - 1); restartAuto(); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { go(index + 1); restartAuto(); });
-
-    root.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft' || e.keyCode === 37) { e.preventDefault(); go(index - 1); restartAuto(); }
-      else if (e.key === 'ArrowRight' || e.keyCode === 39) { e.preventDefault(); go(index + 1); restartAuto(); }
-    });
-
-    root.addEventListener('mouseenter', function () { hovering = true; syncAuto(); });
-    root.addEventListener('mouseleave', function () { hovering = false; syncAuto(); });
-    root.addEventListener('focusin', function () { focused = true; syncAuto(); });
-    root.addEventListener('focusout', function () {
-      window.setTimeout(function () {
-        try { focused = root.matches(':focus-within'); } catch (err) { focused = false; }
-        syncAuto();
-      }, 0);
-    });
-    document.addEventListener('visibilitychange', syncAuto);
-
-    var viewport = byId('storyViewport');
-    if (viewport) {
-      var startX = 0;
-      var startY = 0;
-      var swiping = false;
-      viewport.addEventListener('pointerdown', function (e) {
-        swiping = true;
-        startX = e.clientX;
-        startY = e.clientY;
-      });
-      viewport.addEventListener('pointermove', function (e) {
-        if (!swiping) return;
-        var dx = e.clientX - startX;
-        var dy = e.clientY - startY;
-        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) && viewport.setPointerCapture) {
-          try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
-        }
-      });
-      viewport.addEventListener('pointerup', function (e) {
-        if (!swiping) return;
-        swiping = false;
-        var dx = e.clientX - startX;
-        var dy = e.clientY - startY;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx < 0) go(index + 1); else go(index - 1);
-          restartAuto();
-        }
-      });
-      viewport.addEventListener('pointercancel', function () { swiping = false; });
-    }
-
-    apply();
-    startAuto();
-  }
-
-  function initFaqAccordion() {
-    var root = byId('faqAccordion');
-    if (!root || root.getAttribute('data-acc-bound') === '1') return;
-    root.setAttribute('data-acc-bound', '1');
-    var items = [];
-    var nodes = root.querySelectorAll('.acc-item');
-    for (var i = 0; i < nodes.length; i++) items.push(nodes[i]);
-    for (var j = 0; j < items.length; j++) {
-      (function (item) {
-        var btn = item.querySelector('.acc-btn');
-        if (!btn) return;
-        btn.addEventListener('click', function () {
-          var wasOpen = item.classList.contains('open');
-          for (var k = 0; k < items.length; k++) {
-            items[k].classList.remove('open');
-            var b = items[k].querySelector('.acc-btn');
-            if (b) b.setAttribute('aria-expanded', 'false');
-          }
-          if (!wasOpen) {
-            item.classList.add('open');
-            btn.setAttribute('aria-expanded', 'true');
-          }
-        });
-      })(items[j]);
-    }
-  }
-
-  function initFeedbackForm() {
-    var form = byId('feedbackForm');
-    if (!form || form.getAttribute('data-fb-bound') === '1') return;
-    form.setAttribute('data-fb-bound', '1');
-    var nameInput = byId('fbName');
-    var email = byId('fbEmail');
-    var msg = byId('fbMessage');
-    var countEl = byId('fbMessageCount');
-    var banner = byId('feedbackBanner');
-    var submitBtn = byId('feedbackSubmit');
-    var sending = false;
-
-    function errElFor(input) { return byId(input.id + '-error'); }
-
-    function setError(input, text) {
-      var errEl = errElFor(input);
-      if (!errEl) return;
-      if (text) {
-        input.classList.add('is-invalid');
-        input.setAttribute('aria-invalid', 'true');
-        var desc = input.getAttribute('aria-describedby') || '';
-        if (desc.indexOf(errEl.id) === -1) input.setAttribute('aria-describedby', (desc ? desc + ' ' : '') + errEl.id);
-        errEl.textContent = text;
-        errEl.hidden = false;
-      } else {
-        input.classList.remove('is-invalid');
-        input.removeAttribute('aria-invalid');
-        errEl.textContent = '';
-        errEl.hidden = true;
-      }
-    }
-
-    function validateEmail(show) {
-      var v = email.value.trim();
-      if (!v) { setError(email, ''); return true; }
-      var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-      if (!ok) { if (show) setError(email, 'Enter a valid email address, or leave it empty.'); return false; }
-      setError(email, '');
-      return true;
-    }
-
-    function validateMessage(show) {
-      var v = msg.value.trim();
-      if (!v) { if (show) setError(msg, 'Please write a short message first.'); return false; }
-      if (v.length < 10) { if (show) setError(msg, 'A few more words, please \u2014 at least 10 characters.'); return false; }
-      setError(msg, '');
-      return true;
-    }
-
-    function showBanner() {
-      if (!banner) return;
-      banner.textContent = "Couldn't send right now \u2014 try again in a bit.";
-      banner.hidden = false;
-    }
-
-    function showDone() {
-      form.innerHTML =
-        '<div class="feedback-done">' +
-        '<span class="feedback-done-ico" aria-hidden="true">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
-        '</span>' +
-        '<p class="feedback-done-title" role="status">Thanks \u2014 your feedback reached us.</p>' +
-        '<p class="feedback-done-sub">We read every message. If you left an email, we may reply.</p>' +
-        '</div>';
-    }
-
-    if (msg && countEl) {
-      countEl.textContent = '0 / 1000';
-      msg.addEventListener('input', function () {
-        countEl.textContent = msg.value.length + ' / 1000';
-        if (msg.classList.contains('is-invalid')) validateMessage(true);
-      });
-    }
-    if (email) {
-      email.addEventListener('blur', function () { validateEmail(true); });
-      email.addEventListener('input', function () { if (email.classList.contains('is-invalid')) validateEmail(true); });
-    }
-    if (msg) msg.addEventListener('blur', function () { validateMessage(true); });
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (sending) return;
-      if (banner) banner.hidden = true;
-      var okEmail = email ? validateEmail(true) : true;
-      var okMsg = msg ? validateMessage(true) : true;
-      if (!okEmail || !okMsg) {
-        var firstInvalid = form.querySelector('.is-invalid');
-        if (firstInvalid) firstInvalid.focus();
-        return;
-      }
-      var payload = {
-        name: nameInput ? nameInput.value.trim() : '',
-        email: email ? email.value.trim() : '',
-        message: msg ? msg.value.trim() : ''
-      };
-      sending = true;
-      if (submitBtn) submitBtn.disabled = true;
-      fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).then(function (res) {
-        if (res.status === 201) {
-          showDone();
-          return null;
-        }
-        if (res.status === 400) {
-          return res.json().then(function (data) {
-            var fields = (data && data.fields) || {};
-            var keys = Object.keys(fields);
-            for (var i = 0; i < keys.length; i++) {
-              var key = keys[i];
-              var map = { name: nameInput, email: email, message: msg };
-              var input = map[key];
-              if (input) setError(input, String(fields[key]));
-            }
-            var firstInvalid = form.querySelector('.is-invalid');
-            if (firstInvalid) firstInvalid.focus();
-          }).catch(function () { showBanner(); });
-        }
-        showBanner();
-        return null;
-      }).catch(function () {
-        showBanner();
-      }).then(function () {
-        sending = false;
-        if (submitBtn) submitBtn.disabled = false;
-      });
-    });
-  }
+  // == UI bindings ==
   function bindUI() {
     var findMale = byId('findMaleBtn');
     if (findMale) findMale.addEventListener('click', function () { onFind('male'); });
@@ -1319,15 +919,15 @@
         openGenderModal();
       });
     }
-    var cancel = byId('cancelFind', 'cancelBtn');
+    var cancel = byId('cancelBtn');
     if (cancel) cancel.addEventListener('click', onCancel);
     var next = byId('nextBtn');
     if (next) next.addEventListener('click', onNext);
     var voice = byId('voiceBtn');
     if (voice) voice.addEventListener('click', onVoiceBtn);
-    var accept = byId('acceptCall', 'acceptBtn');
+    var accept = byId('acceptBtn');
     if (accept) accept.addEventListener('click', onAcceptCall);
-    var decline = byId('declineCall', 'declineBtn');
+    var decline = byId('declineBtn');
     if (decline) decline.addEventListener('click', onDeclineCall);
     var mute = byId('muteBtn');
     if (mute) mute.addEventListener('click', onMute);
@@ -1346,20 +946,6 @@
       });
       input.addEventListener('input', onInputTyping);
     }
-    var reportInput = byId('reportInput');
-    if (reportInput) {
-      reportInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.keyCode === 13) {
-          e.preventDefault();
-          sendReportText();
-        }
-      });
-    }
-    var reportRow = byId('reportRow');
-    if (reportRow) {
-      var reportBtn = reportRow.querySelector('button');
-      if (reportBtn) reportBtn.addEventListener('click', sendReportText);
-    }
     var reportLink = byId('reportLink');
     var reportReason = byId('reportReason');
     if (reportLink && reportReason) {
@@ -1373,249 +959,17 @@
         sendReportChoice(v);
       });
     }
-    var rulesBtn = byId('rulesBtn');
-    if (rulesBtn) rulesBtn.addEventListener('click', function () {
-      var target = byId('rules');
-      if (!target) return;
-      var reduced = false;
-      try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' || e.keyCode === 27) {
         pendingFind = null;
         closeGenderModal();
       }
     });
-    var backToTop = byId('backToTop');
-    if (backToTop) {
-      backToTop.addEventListener('click', function () {
-        var reduced = false;
-        try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
-        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-      });
-    }
     typingStripEl();
     remoteAudioEl();
   }
 
-  // == Header: nav & progress ==
-  function initHeaderNav() {
-    var header = byId('bsHeader');
-    var progress = byId('scrollProgress');
-    var stage = document.querySelector('.stage');
-    var backToTopBtn = byId('backToTop');
-    var ticking = false;
-
-    function scrollState() {
-      var doc = document.scrollingElement || document.documentElement;
-      var top = doc ? (doc.scrollTop || 0) : 0;
-      var max = doc ? Math.max(0, (doc.scrollHeight || 0) - (doc.clientHeight || 0)) : 0;
-      if (!max && stage && stage.scrollHeight > stage.clientHeight) {
-        top = stage.scrollTop || 0;
-        max = Math.max(0, stage.scrollHeight - stage.clientHeight);
-      }
-      return { top: top, max: max };
-    }
-
-    function applyScroll() {
-      ticking = false;
-      var s = scrollState();
-      if (progress) {
-        var p = s.max > 0 ? Math.min(1, Math.max(0, s.top / s.max)) : 0;
-        progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-      }
-      if (header) header.classList.toggle('is-scrolled', s.top > 24);
-      if (backToTopBtn) backToTopBtn.classList.toggle('visible', s.top > 600);
-    }
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(applyScroll);
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    if (stage) stage.addEventListener('scroll', onScroll, { passive: true });
-    applyScroll();
-
-    var toggle = byId('navToggle');
-    var panel = byId('navPanel');
-    var navIsOpen = function () { return !!(panel && panel.classList.contains('open')); };
-    var closeNav = function () {
-      if (!panel || !toggle) return;
-      panel.classList.remove('open');
-      toggle.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-    };
-    if (toggle && panel) {
-      toggle.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var open = !navIsOpen();
-        panel.classList.toggle('open', open);
-        toggle.classList.toggle('open', open);
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
-      document.addEventListener('click', function (e) {
-        if (!navIsOpen()) return;
-        if (panel.contains(e.target) || toggle.contains(e.target)) return;
-        closeNav();
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' || e.keyCode === 27) closeNav();
-      });
-      var links = panel.querySelectorAll('.nav-link');
-      for (var i = 0; i < links.length; i++) {
-        links[i].addEventListener('click', function () { closeNav(); });
-      }
-    }
-
-    if ('IntersectionObserver' in window) {
-      var ids = ['how', 'rules', 'stories', 'faq'];
-      var sections = [];
-      for (var j = 0; j < ids.length; j++) {
-        var sec = document.getElementById(ids[j]);
-        if (sec) sections.push(sec);
-      }
-      if (sections.length) {
-        var setActive = function (target) {
-          var all = document.querySelectorAll('.nav-link');
-          for (var k = 0; k < all.length; k++) {
-            var on = !!target && all[k].getAttribute('href') === '#' + target.id;
-            all[k].classList.toggle('active', on);
-          }
-        };
-        var navObserver = new IntersectionObserver(function (entries) {
-          for (var m = 0; m < entries.length; m++) {
-            if (entries[m].isIntersecting) setActive(entries[m].target);
-          }
-        }, { rootMargin: '-40% 0px -55% 0px' });
-        for (var n = 0; n < sections.length; n++) navObserver.observe(sections[n]);
-      }
-    }
-  }
-
-  // == Landing: stats counters ==
-  function initStatsBand() {
-    var band = byId('statsBand');
-    if (!band) return;
-    var defs = [
-      { id: 'statPairs', key: 'pairs', decimals: 0 },
-      { id: 'statMessages', key: 'messages', decimals: 0 },
-      { id: 'statVoice', key: 'voiceMinutes', decimals: 1 },
-      { id: 'statCalls', key: 'calls', decimals: 0 }
-    ];
-    var reduced = false;
-    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    var lastJson = '';
-
-    function setSkeleton(on) {
-      var cards = band.querySelectorAll('.stat-card');
-      for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-skeleton', !!on);
-    }
-
-    function countUp(node, target, decimals) {
-      if (reduced || typeof window.requestAnimationFrame !== 'function') {
-        node.textContent = target.toFixed(decimals);
-        return;
-      }
-      var start = null;
-      var dur = 900;
-      var step = function (ts) {
-        if (start === null) start = ts;
-        var t = Math.min(1, (ts - start) / dur);
-        var eased = 1 - Math.pow(1 - t, 3);
-        node.textContent = (target * eased).toFixed(decimals);
-        if (t < 1) window.requestAnimationFrame(step);
-        else node.textContent = target.toFixed(decimals);
-      };
-      window.requestAnimationFrame(step);
-    }
-
-    function applyStats(d) {
-      var vals = [];
-      for (var i = 0; i < defs.length; i++) {
-        var raw = Number(d[defs[i].key]);
-        if (!isFinite(raw) || raw < 0) return false;
-        vals.push(raw);
-      }
-      var json = JSON.stringify(vals);
-      if (json === lastJson) return true;
-      lastJson = json;
-      band.hidden = false;
-      setSkeleton(false);
-      for (var j = 0; j < defs.length; j++) {
-        var node = byId(defs[j].id);
-        if (node) countUp(node, vals[j], defs[j].decimals);
-      }
-      return true;
-    }
-
-    function fetchStats() {
-      fetch('/api/stats')
-        .then(function (r) {
-          if (!r.ok) throw new Error('stats-http-' + r.status);
-          return r.json();
-        })
-        .then(function (d) {
-          if (!d || typeof d !== 'object') throw new Error('stats-shape');
-          if (!applyStats(d)) band.hidden = true;
-        })
-        .catch(function () { band.hidden = true; });
-    }
-
-    fetchStats();
-    setInterval(fetchStats, 60000);
-  }
-
-  // == Landing: reveal ==
-  function initReveal() {
-    var nodes = document.querySelectorAll('.reveal');
-    if (!nodes.length) return;
-    var reduced = false;
-    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (reduced || !('IntersectionObserver' in window)) {
-      for (var i = 0; i < nodes.length; i++) nodes[i].classList.add('revealed');
-      return;
-    }
-    var revealObserver = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        if (!entries[i].isIntersecting) continue;
-        entries[i].target.classList.add('revealed');
-        revealObserver.unobserve(entries[i].target);
-      }
-    }, { threshold: 0.15 });
-    for (var j = 0; j < nodes.length; j++) revealObserver.observe(nodes[j]);
-  }
-
-  // == Landing: hero & aurora ==
-  function initHeroMotion() {
-    var blobs = document.querySelectorAll('.aurora-blob');
-    if (!blobs.length) return;
-    var fine = false;
-    try {
-      fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {}
-    if (!fine) return;
-    var raf = null;
-    var tx = 0;
-    var ty = 0;
-    window.addEventListener('pointermove', function (e) {
-      tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 16;
-      ty = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 16;
-      if (raf) return;
-      raf = window.requestAnimationFrame(function () {
-        raf = null;
-        for (var i = 0; i < blobs.length; i++) {
-          var depth = 0.5 + (blobs.length > 1 ? i / (blobs.length - 1) : 0) * 0.5;
-          blobs[i].style.setProperty('--par-x', (tx * depth).toFixed(2) + 'px');
-          blobs[i].style.setProperty('--par-y', (ty * depth).toFixed(2) + 'px');
-        }
-      });
-    }, { passive: true });
-  }
-
+  // == Init ==
   function init() {
     sessionKey = getSessionKey();
     initTheme();
@@ -1625,15 +979,6 @@
     ensureSocket();
     fetchOnline();
     setInterval(fetchOnline, 15000);
-    initHeaderNav();
-    initStatsBand();
-    initReveal();
-    initHowTabs();
-    initRulesAccordion();
-    initStoriesCarousel();
-    initFaqAccordion();
-    initFeedbackForm();
-    initHeroMotion();
   }
 
   if (document.readyState === 'loading') {
