@@ -65,7 +65,6 @@
     <div class="particle"></div>
     <div class="particle"></div>
   </div>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   <header class="bs-header" id="bsHeader">
     <div class="bs-header-inner">
       <div class="bs-brand">
@@ -73,21 +72,7 @@
           <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bsHeart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path fill="url(#bsHeart)" d="M16 27.2C9.9 21.9 4 17 4 11.4 4 7.4 7.1 4.4 10.9 4.4c2 0 3.9.9 5.1 2.6a6.3 6.3 0 0 1 5.1-2.6c3.8 0 6.9 3 6.9 7 0 5.6-5.9 10.5-12 15.8Z"/></svg>
           <span class="wordmark">Beautiful Soul</span>
         </a>
-        <p class="tagline">Voice chat with a Beautiful Soul</p>
       </div>
-      <nav class="bs-nav" aria-label="Primary">
-        <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navPanel" aria-label="Menu">
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-        </button>
-        <div class="nav-panel" id="navPanel">
-          <a class="nav-link" href="#how">How it works</a>
-          <a class="nav-link" href="#rules">Rules</a>
-          <a class="nav-link" href="#stories">Stories</a>
-          <a class="nav-link" href="#faq">FAQ</a>
-        </div>
-      </nav>
       <div class="bs-header-actions">
         <span class="online-pill" id="onlinePill" title="Online now">
           <span class="dot" aria-hidden="true"></span>
@@ -105,8 +90,7 @@
   <main class="stage" id="main" tabindex="-1">
     <section id="state-idle" class="state visible">
       <div class="hero">
-        <p class="hero-eyebrow">NO SIGNUP • NO NAMES • 18+</p>
-        <h1 class="hero-title" id="heroTitle">Every stranger is a <span class="grad-text">Beautiful Soul</span>.</h1>
+        <h1 class="hero-title" id="heroTitle">Talk with a Beautiful Soul.</h1>
         <p class="hero-sub">One random person, one real conversation. Talk by voice or text — no signup, no names, nothing left behind.</p>
         <div class="hero-stats">
           <p class="hero-online" title="People online right now">
@@ -115,453 +99,30 @@
             <span>BeautifulSouls online now</span>
           </p>
           <div class="hero-cta">
-            <button type="button" class="gender-cta" id="findMaleBtn" data-gender="male">
-              <span class="cta-sym" aria-hidden="true">&#9794;</span>
-              <span class="cta-text">
-                <span class="cta-label">Male Soul</span>
-                <span class="cta-sub">Voice &amp; text</span>
-              </span>
-            </button>
-            <button type="button" class="gender-cta" id="findFemaleBtn" data-gender="female">
-              <span class="cta-sym" aria-hidden="true">&#9792;</span>
-              <span class="cta-text">
-                <span class="cta-label">Female Soul</span>
-                <span class="cta-sub">Voice &amp; text</span>
-              </span>
-            </button>
+            <button type="button" class="btn btn-primary" id="findMaleBtn" data-gender="male">Male Soul</button>
+            <button type="button" class="btn btn-primary" id="findFemaleBtn" data-gender="female">Female Soul</button>
           </div>
-          <button type="button" class="rules-btn" id="rulesBtn" aria-controls="rules">Rules</button>
           <p class="self-gender" id="selfGenderRow" hidden>
             <span>You are:</span>
             <span id="selfGenderLabel">&mdash;</span>
             <span aria-hidden="true">&mdash;</span>
             <a class="link" id="changeGenderLink" href="#">change</a>
           </p>
-          <div class="stats-band" id="statsBand" role="group" aria-label="Beautiful Soul in numbers">
-            <div class="stat-card is-skeleton">
-              <span class="stat-value" id="statPairs">0</span>
-              <span class="stat-label">Conversations started</span>
-            </div>
-            <div class="stat-card is-skeleton">
-              <span class="stat-value" id="statMessages">0</span>
-              <span class="stat-label">Messages sent</span>
-            </div>
-            <div class="stat-card is-skeleton">
-              <span class="stat-value" id="statVoice">0.0</span>
-              <span class="stat-label">Voice minutes</span>
-            </div>
-            <div class="stat-card is-skeleton">
-              <span class="stat-value" id="statCalls">0</span>
-              <span class="stat-label">Voice calls</span>
-            </div>
-          </div>
         </div>
       </div>
 
-      <section id="how" class="how-section" aria-labelledby="howTitle">
-        <h2 class="sr-only" id="howTitle">How it works</h2>
-        <div class="how-tabs reveal" style="--reveal-delay: 0ms">
-          <div class="how-tablist" role="tablist" aria-label="How Beautiful Soul works">
-            <button type="button" class="how-tab" id="howTab-chat" role="tab" aria-selected="true" aria-controls="howPanel-chat" tabindex="0">Text chat</button>
-            <button type="button" class="how-tab" id="howTab-voice" role="tab" aria-selected="false" aria-controls="howPanel-voice" tabindex="-1">Voice calls</button>
-            <button type="button" class="how-tab" id="howTab-safety" role="tab" aria-selected="false" aria-controls="howPanel-safety" tabindex="-1">Safety</button>
-            <span class="how-tab-ink" aria-hidden="true"></span>
-          </div>
-          <div class="how-panels">
-            <div class="how-panel is-shown" id="howPanel-chat" role="tabpanel" aria-labelledby="howTab-chat" tabindex="0">
-              <p>Get matched with a random Beautiful Soul instantly. Pick a Male Soul or a Female Soul and start talking — no accounts, no names. Your messages disappear the moment you both leave.</p>
-            </div>
-            <div class="how-panel" id="howPanel-voice" role="tabpanel" aria-labelledby="howTab-voice" tabindex="0" hidden>
-              <p>Request a voice call inside any chat. Calls are browser-to-browser WebRTC audio, relayed through STUN/TURN servers so it works behind strict networks. Accept, decline, mute or end anytime.</p>
-            </div>
-            <div class="how-panel" id="howPanel-safety" role="tabpanel" aria-labelledby="howTab-safety" tabindex="0" hidden>
-              <p>Abusive language is auto-blocked the moment it's sent. Report someone and they're blocked for 5 seconds while your report is saved for human review. 18+ only — bots and AI agents are banned.</p>
-            </div>
-          </div>
-        </div>
-        <div class="how-strip">
-          <article class="how-card reveal" style="--reveal-delay: 90ms">
-            <span class="how-badge" aria-hidden="true">1</span>
-            <h2 class="how-title">Pick a soul</h2>
-            <p class="how-text">Choose a Male or Female Soul and get matched in seconds.</p>
-          </article>
-          <article class="how-card reveal" style="--reveal-delay: 180ms">
-            <span class="how-badge" aria-hidden="true">2</span>
-            <h2 class="how-title">Talk instantly</h2>
-            <p class="how-text">Chat by text or voice — no accounts, no names, nothing to set up.</p>
-          </article>
-          <article class="how-card reveal" style="--reveal-delay: 270ms">
-            <span class="how-badge" aria-hidden="true">3</span>
-            <h2 class="how-title">Stay safe</h2>
-            <p class="how-text">Abuse is auto-blocked, reports pause the chat for 5s, and every report is reviewed by a person.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="rules" class="rules-section" aria-labelledby="rulesTitle">
-        <p class="section-eyebrow reveal" style="--reveal-delay: 0ms">COMMUNITY RULES</p>
-        <h2 class="section-title reveal" style="--reveal-delay: 60ms" id="rulesTitle">Simple rules, respected by everyone</h2>
-        <p class="section-intro reveal" style="--reveal-delay: 120ms">Eight short rules keep every conversation kind, clean and human. Everyone who chats here agrees to them.</p>
-        <div class="rules-accordion reveal" id="rulesAccordion" style="--reveal-delay: 180ms">
-          <div class="acc-item open">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-1" aria-expanded="true" aria-controls="accPanel-1">
-                <span class="acc-ico" aria-hidden="true">🚨</span>
-                <span class="acc-label">Nothing saved</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-1" role="region" aria-labelledby="accBtn-1">
-              <div class="acc-panel-inner">
-                <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-2" aria-expanded="false" aria-controls="accPanel-2">
-                <span class="acc-ico" aria-hidden="true">🔞</span>
-                <span class="acc-label">Adults only</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-2" role="region" aria-labelledby="accBtn-2">
-              <div class="acc-panel-inner">
-                <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-3" aria-expanded="false" aria-controls="accPanel-3">
-                <span class="acc-ico" aria-hidden="true">🤝</span>
-                <span class="acc-label">Be respectful</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-3" role="region" aria-labelledby="accBtn-3">
-              <div class="acc-panel-inner">
-                <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-4" aria-expanded="false" aria-controls="accPanel-4">
-                <span class="acc-ico" aria-hidden="true">🧼</span>
-                <span class="acc-label">Keep it clean</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-4" role="region" aria-labelledby="accBtn-4">
-              <div class="acc-panel-inner">
-                <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-5" aria-expanded="false" aria-controls="accPanel-5">
-                <span class="acc-ico" aria-hidden="true">🔒</span>
-                <span class="acc-label">Stay private</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-5" role="region" aria-labelledby="accBtn-5">
-              <div class="acc-panel-inner">
-                <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-6" aria-expanded="false" aria-controls="accPanel-6">
-                <span class="acc-ico" aria-hidden="true">🚫</span>
-                <span class="acc-label">No ads or scams</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-6" role="region" aria-labelledby="accBtn-6">
-              <div class="acc-panel-inner">
-                <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-7" aria-expanded="false" aria-controls="accPanel-7">
-                <span class="acc-ico" aria-hidden="true">🙋</span>
-                <span class="acc-label">Humans only</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-7" role="region" aria-labelledby="accBtn-7">
-              <div class="acc-panel-inner">
-                <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="accBtn-8" aria-expanded="false" aria-controls="accPanel-8">
-                <span class="acc-ico" aria-hidden="true">🚩</span>
-                <span class="acc-label">Report rule breakers</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="accPanel-8" role="region" aria-labelledby="accBtn-8">
-              <div class="acc-panel-inner">
-                <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
-              </div>
-            </div>
-          </div>
-      </section>
-
-      <section id="stories" class="stories-section" aria-labelledby="storiesTitle">
-        <p class="section-eyebrow reveal" style="--reveal-delay: 0ms">STORIES</p>
-        <h2 class="section-title reveal" style="--reveal-delay: 60ms" id="storiesTitle">Souls who found each other</h2>
-        <div class="stories-carousel reveal" id="storiesCarousel" style="--reveal-delay: 120ms" role="group" aria-roledescription="carousel" aria-label="Stories from people who met here" tabindex="0">
-          <button type="button" class="story-nav story-prev" id="storyPrev" aria-label="Previous story">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <div class="story-viewport" id="storyViewport" aria-live="polite" aria-atomic="true">
-            <div class="story-track" id="storyTrack">
-              <div class="story-slide is-active" role="group" aria-roledescription="slide" aria-label="Story 1 of 5">
-                <figure class="story-card">
-                  <p class="story-hearts"><span aria-hidden="true">&#9829;&#9829;&#9829;&#9829;&#9829;</span><span class="sr-only">Rated 5 out of 5</span></p>
-                  <blockquote class="story-quote">We talked for two hours and I forgot we were strangers.</blockquote>
-                  <figcaption class="story-meta">
-                    <span class="story-avatar" aria-hidden="true">R</span>
-                    <span class="story-who">
-                      <span class="story-name">R., Dhaka</span>
-                      <span class="story-detail">Voice call &bull; 2 hours</span>
-                    </span>
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div class="story-slide" role="group" aria-roledescription="slide" aria-label="Story 2 of 5">
-                <figure class="story-card">
-                  <p class="story-hearts"><span aria-hidden="true">&#9829;&#9829;&#9829;&#9829;&#9829;</span><span class="sr-only">Rated 5 out of 5</span></p>
-                  <blockquote class="story-quote">I typed one honest sentence at 2 a.m. and someone actually understood it.</blockquote>
-                  <figcaption class="story-meta">
-                    <span class="story-avatar" aria-hidden="true">M</span>
-                    <span class="story-who">
-                      <span class="story-name">M., Toronto</span>
-                      <span class="story-detail">Late-night text &bull; 74 messages</span>
-                    </span>
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div class="story-slide" role="group" aria-roledescription="slide" aria-label="Story 3 of 5">
-                <figure class="story-card">
-                  <p class="story-hearts"><span aria-hidden="true">&#9829;&#9829;&#9829;&#9829;&#9829;</span><span class="sr-only">Rated 5 out of 5</span></p>
-                  <blockquote class="story-quote">The voice call felt like sitting on a rooftop with an old friend I had never met.</blockquote>
-                  <figcaption class="story-meta">
-                    <span class="story-avatar" aria-hidden="true">S</span>
-                    <span class="story-who">
-                      <span class="story-name">S., Istanbul</span>
-                      <span class="story-detail">Voice call &bull; 47 minutes</span>
-                    </span>
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div class="story-slide" role="group" aria-roledescription="slide" aria-label="Story 4 of 5">
-                <figure class="story-card">
-                  <p class="story-hearts"><span aria-hidden="true">&#9829;&#9829;&#9829;&#9829;&#9829;</span><span class="sr-only">Rated 5 out of 5</span></p>
-                  <blockquote class="story-quote">No names, no pictures &mdash; and somehow the most real conversation of my whole week.</blockquote>
-                  <figcaption class="story-meta">
-                    <span class="story-avatar" aria-hidden="true">A</span>
-                    <span class="story-who">
-                      <span class="story-name">A., Lagos</span>
-                      <span class="story-detail">Text chat &bull; one honest hour</span>
-                    </span>
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div class="story-slide" role="group" aria-roledescription="slide" aria-label="Story 5 of 5">
-                <figure class="story-card">
-                  <p class="story-hearts"><span aria-hidden="true">&#9829;&#9829;&#9829;&#9829;&#9829;</span><span class="sr-only">Rated 5 out of 5</span></p>
-                  <blockquote class="story-quote">I came to practice English. I stayed because she made me laugh until my cheeks hurt.</blockquote>
-                  <figcaption class="story-meta">
-                    <span class="story-avatar" aria-hidden="true">K</span>
-                    <span class="story-who">
-                      <span class="story-name">K., Seoul</span>
-                      <span class="story-detail">Voice call &bull; 1 hour 12 minutes</span>
-                    </span>
-                  </figcaption>
-                </figure>
-              </div>
-            </div>
-          </div>
-          <button type="button" class="story-nav story-next" id="storyNext" aria-label="Next story">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-          <div class="story-dots" id="storyDots" aria-label="Choose a story"></div>
-        </div>
-      </section>
-
-      <section id="faq" class="faq-section" aria-labelledby="faqTitle">
-        <p class="section-eyebrow reveal" style="--reveal-delay: 0ms">FAQ</p>
-        <h2 class="section-title reveal" style="--reveal-delay: 60ms" id="faqTitle">Questions, answered</h2>
-        <div class="rules-accordion reveal" id="faqAccordion" style="--reveal-delay: 120ms">
-          <div class="acc-item open">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-1" aria-expanded="true" aria-controls="faqPanel-1">
-                <span class="acc-ico" aria-hidden="true">&#128274;</span>
-                <span class="acc-label">Is it really anonymous?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-1" role="region" aria-labelledby="faqBtn-1">
-              <div class="acc-panel-inner">
-                <p>There are no accounts and no names. A random session key and your IP are used only to keep abusive people out &mdash; never to identify you.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-2" aria-expanded="false" aria-controls="faqPanel-2">
-                <span class="acc-ico" aria-hidden="true">&#127911;</span>
-                <span class="acc-label">How does voice calling work?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-2" role="region" aria-labelledby="faqBtn-2">
-              <div class="acc-panel-inner">
-                <p>Voice calls are browser-to-browser WebRTC audio, relayed through STUN/TURN servers so they work even behind strict mobile networks. Nothing is ever recorded.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-3" aria-expanded="false" aria-controls="faqPanel-3">
-                <span class="acc-ico" aria-hidden="true">&#128679;</span>
-                <span class="acc-label">What happens when I report someone?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-3" role="region" aria-labelledby="faqBtn-3">
-              <div class="acc-panel-inner">
-                <p>The person you report is blocked for 5 seconds and your report is stored for human review. Rule breakers get progressively longer automatic bans.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-4" aria-expanded="false" aria-controls="faqPanel-4">
-                <span class="acc-ico" aria-hidden="true">&#128465;</span>
-                <span class="acc-label">Do you store my chats?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-4" role="region" aria-labelledby="faqBtn-4">
-              <div class="acc-panel-inner">
-                <p>Chats are deleted the moment you both leave. The only exception is a reported conversation, which is kept so a human can review it.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-5" aria-expanded="false" aria-controls="faqPanel-5">
-                <span class="acc-ico" aria-hidden="true">&#128101;</span>
-                <span class="acc-label">Who can use Beautiful Soul?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-5" role="region" aria-labelledby="faqBtn-5">
-              <div class="acc-panel-inner">
-                <p>Adults 18 and older. Humans only &mdash; bots and AI agents chatting for people are banned on sight.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item">
-            <h3 class="acc-heading">
-              <button type="button" class="acc-btn" id="faqBtn-6" aria-expanded="false" aria-controls="faqPanel-6">
-                <span class="acc-ico" aria-hidden="true">&#128176;</span>
-                <span class="acc-label">Is it free?</span>
-                <span class="acc-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-                </span>
-              </button>
-            </h3>
-            <div class="acc-panel" id="faqPanel-6" role="region" aria-labelledby="faqBtn-6">
-              <div class="acc-panel-inner">
-                <p>Completely free. No ads, no signups, no premium tiers &mdash; just two souls talking.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="feedback" class="feedback-section" aria-labelledby="feedbackTitle">
-        <p class="section-eyebrow reveal" style="--reveal-delay: 0ms">FEEDBACK</p>
-        <h2 class="section-title reveal" style="--reveal-delay: 60ms" id="feedbackTitle">Tell us how we can be better</h2>
-        <div class="feedback-card reveal" id="feedbackCard" style="--reveal-delay: 120ms" aria-live="polite">
-          <form class="feedback-form" id="feedbackForm" novalidate>
-            <div class="field">
-              <label for="fbName">Name (optional)</label>
-              <input type="text" id="fbName" name="name" maxlength="60" autocomplete="name">
-              <p class="field-error" id="fbName-error" hidden></p>
-            </div>
-            <div class="field">
-              <label for="fbEmail">Email (optional &mdash; only if you want a reply)</label>
-              <input type="email" id="fbEmail" name="email" autocomplete="email">
-              <p class="field-error" id="fbEmail-error" hidden></p>
-            </div>
-            <div class="field">
-              <label for="fbMessage">Your message</label>
-              <textarea id="fbMessage" name="message" rows="5" maxlength="1000" required aria-describedby="fbMessageCount"></textarea>
-              <div class="field-foot">
-                <p class="field-error" id="fbMessage-error" hidden></p>
-                <span class="char-count" id="fbMessageCount">0 / 1000</span>
-              </div>
-            </div>
-            <p class="feedback-banner" id="feedbackBanner" role="alert" hidden>Couldn't send right now &mdash; try again in a bit.</p>
-            <button type="submit" class="feedback-submit" id="feedbackSubmit">Send feedback</button>
-          </form>
-        </div>
+      <section id="rules" class="rules-block" aria-label="Rules">
+        <h2 class="rules-heading">Rules</h2>
+        <ul class="rules-list">
+          <li>Nothing you send is saved &mdash; chats vanish when you both leave.</li>
+          <li>18+ only. If you are younger, please leave.</li>
+          <li>Be respectful &mdash; no harassment, threats, or hate.</li>
+          <li>No sexual content.</li>
+          <li>No phone numbers, links, or social media.</li>
+          <li>No ads, selling, or scams. Nothing illegal.</li>
+          <li>Humans only &mdash; no bots or AI agents.</li>
+          <li>Report rule breakers &mdash; every report is reviewed.</li>
+        </ul>
       </section>
     </section>
 
@@ -659,41 +220,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer class="footer">
-    <div class="footer-inner">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <p class="footer-logo"><span class="footer-heart" aria-hidden="true">&hearts;</span>Beautiful Soul</p>
-          <p class="footer-tag">Talk by voice or text with a random Beautiful Soul &mdash; no signup, no names, nothing left behind.</p>
-        </div>
-        <nav class="footer-col" aria-label="Explore">
-          <p class="footer-head">Explore</p>
-          <ul class="footer-links">
-            <li><a href="#how">How it works</a></li>
-            <li><a href="#rules">Rules</a></li>
-            <li><a href="#stories">Stories</a></li>
-            <li><a href="#faq">FAQ</a></li>
-            <li><a href="#feedback">Feedback</a></li>
-          </ul>
-        </nav>
-        <div class="footer-col">
-          <p class="footer-head">Good to know</p>
-          <ul class="footer-notes">
-            <li>18+ only</li>
-            <li>Chats vanish when you leave</li>
-            <li>Reported chats kept for review</li>
-          </ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p class="footer-motto">Be BeautifulSoul for another BeautifulSoul</p>
-        <p class="footer-copy">&copy; 2026 Beautiful Soul</p>
-      </div>
-    </div>
-  </footer>
+  <div class="footer-inner">
+    <p class="footer-motto">Be BeautifulSoul for another BeautifulSoul</p>
+    <p class="footer-copy">18+ &bull; &copy; 2026 Beautiful Soul</p>
+  </div>
+</footer>
 
-  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-  </button>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="js/app.js" defer></script>
