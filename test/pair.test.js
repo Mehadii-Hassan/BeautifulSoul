@@ -316,6 +316,77 @@ async function main() {
   [A2, B, C, M1, F1, F2].forEach((s) => s.disconnect());
   await sleep(100);
 
+  // (14) public stats + feedback endpoints
+  const statsRes = await fetch('http://localhost:3999/api/stats');
+  const statsBody = await statsRes.json().catch(() => null);
+  assertCond(
+    '14a. GET /api/stats: ok + all six keys present as finite numbers',
+    !!statsRes && statsRes.ok && !!statsBody &&
+      Number.isInteger(statsBody.sessions) &&
+      Number.isInteger(statsBody.pairs) &&
+      Number.isInteger(statsBody.messages) &&
+      Number.isInteger(statsBody.calls) &&
+      typeof statsBody.voiceMinutes === 'number' && Number.isFinite(statsBody.voiceMinutes) &&
+      Number.isInteger(statsBody.reports),
+    'status=' + (statsRes && statsRes.status) + ' body=' + JSON.stringify(statsBody)
+  );
+
+  const fbRes = await fetch('http://localhost:3999/api/feedback', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Test', email: 't@example.com', message: 'This app is really nice to use!' }),
+  });
+  const fbBody = await fbRes.json().catch(() => null);
+  assertCond(
+    '14b. POST /api/feedback valid -> 201 {"ok":true}',
+    fbRes.status === 201 && !!fbBody && fbBody.ok === true,
+    'status=' + fbRes.status + ' body=' + JSON.stringify(fbBody)
+  );
+
+  await sleep(200);
+  const fbPersistScript =
+    "const { get } = require('./src/db');\n" +
+    "const row = get('SELECT name, email, message FROM feedback WHERE name = ? AND email = ?', ['Test', 't@example.com']) || null;\n" +
+    "console.log(JSON.stringify(row));\n" +
+    "process.exit(0);";
+  const fbJson = await new Promise((resolve, reject) => {
+    const q = spawn(process.execPath, ['-e', fbPersistScript], { cwd: path.join(__dirname, '..') });
+    let out = '';
+    q.stdout.on('data', (d) => { out += d; });
+    q.stderr.on('data', (d) => { out += d; });
+    q.on('exit', (code) => (code === 0 ? resolve(out.trim()) : reject(new Error('feedback-row query failed: ' + out))));
+  });
+  const fbRow = JSON.parse(fbJson);
+  assertCond(
+    '14c. feedback row persisted in DB',
+    !!fbRow && fbRow.name === 'Test' && fbRow.email === 't@example.com' && /nice to use/.test(fbRow.message),
+    JSON.stringify(fbRow)
+  );
+
+  const fbShortRes = await fetch('http://localhost:3999/api/feedback', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'T', message: 'short' }),
+  });
+  const fbShortBody = await fbShortRes.json().catch(() => null);
+  assertCond(
+    '14d. POST /api/feedback short message -> 400 with fields.message',
+    fbShortRes.status === 400 && !!fbShortBody && fbShortBody.error === 'validation failed' && !!fbShortBody.fields && typeof fbShortBody.fields.message === 'string',
+    'status=' + fbShortRes.status + ' body=' + JSON.stringify(fbShortBody)
+  );
+
+  const fbEmailRes = await fetch('http://localhost:3999/api/feedback', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'not-an-email', message: 'This message is long enough for validation.' }),
+  });
+  const fbEmailBody = await fbEmailRes.json().catch(() => null);
+  assertCond(
+    '14e. POST /api/feedback invalid email -> 400 with fields.email',
+    fbEmailRes.status === 400 && !!fbEmailBody && fbEmailBody.error === 'validation failed' && !!fbEmailBody.fields && typeof fbEmailBody.fields.email === 'string',
+    'status=' + fbEmailRes.status + ' body=' + JSON.stringify(fbEmailBody)
+  );
+
   const serverExited = new Promise((resolve) => server.once('exit', (code) => resolve(code)));
   server.kill();
   const exitCode = await serverExited;

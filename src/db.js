@@ -26,6 +26,14 @@ db.exec(`
     created_at INTEGER
   );
 
+  CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT,
+    message TEXT NOT NULL,
+    created_at INTEGER
+  );
+
   CREATE TABLE IF NOT EXISTS stats (
     key TEXT PRIMARY KEY,
     value INTEGER NOT NULL DEFAULT 0
@@ -98,4 +106,15 @@ function upsertSession(sessionKey, deltas = {}) {
   }
 }
 
-module.exports = { db, run, get, all, bumpStat, getStat, upsertSession };
+function getStats() {
+  return {
+    sessions: getStat('total_sessions'),
+    pairs: getStat('total_pairs'),
+    messages: getStat('total_messages'),
+    calls: getStat('total_calls'),
+    voiceMinutes: Math.round((getStat('total_voice_seconds') / 60) * 10) / 10,
+    reports: getStat('total_reports'),
+  };
+}
+
+module.exports = { db, run, get, all, bumpStat, getStat, getStats, upsertSession };

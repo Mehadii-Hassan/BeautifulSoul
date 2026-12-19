@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { Server } = require('socket.io');
 const { createPairNamespace } = require('./src/pair');
-const { all, getStat } = require('./src/db');
+const { all, run, getStat, getStats } = require('./src/db');
 
 const app = express();
 
@@ -100,6 +100,86 @@ app.get('/api/online', (req, res) => {
   res.json({ online: io.engine.clientsCount, activePairs: pairState.getActivePairs() });
 });
 
+app.get('/api/stats', (req, res) => {
+  res.json(getStats());
+});
+
+const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
+const FEEDBACK_MAX_ACCEPTED = 5;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const feedbackHits = new Map();
+
+function clientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  const forwarded = Array.isArray(fwd) ? fwd[0] : fwd;
+  return (typeof forwarded === 'string' && forwarded.trim() ? forwarded.split(',')[0].trim() : '') ||
+    req.socket.remoteAddress || '';
+}
+
+app.post('/api/feedback', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const fields = {};
+
+  let name = '';
+  if (body.name == null) name = '';
+  else if (typeof body.name !== 'string') fields.name = 'Name must be text';
+  else {
+    name = body.name.trim();
+    if (name.length > 60) fields.name = 'Name must be 60 characters or fewer';
+  }
+
+  let email = '';
+  if (body.email == null) email = '';
+  else if (typeof body.email !== 'string') fields.email = 'Email must be text';
+  else {
+    email = body.email.trim();
+    if (email.length > 120) fields.email = 'Email must be 120 characters or fewer';
+    else if (email && !EMAIL_RE.test(email)) fields.email = 'Email address looks invalid';
+  }
+
+  let message = '';
+  if (body.message == null || typeof body.message !== 'string') fields.message = 'Message is required';
+  else {
+    message = body.message.trim();
+    if (!message) fields.message = 'Message is required';
+    else if (message.length < 10) fields.message = 'Message must be at least 10 characters';
+    else if (message.length > 1000) fields.message = 'Message must be at most 1000 characters';
+  }
+
+  if (Object.keys(fields).length) {
+    return res.status(400).json({ error: 'validation failed', fields });
+  }
+
+  const ip = clientIp(req);
+  const now = Date.now();
+  const hits = (feedbackHits.get(ip) || []).filter((t) => now - t < FEEDBACK_WINDOW_MS);
+  if (hits.length >= FEEDBACK_MAX_ACCEPTED) {
+    feedbackHits.set(ip, hits);
+    return res.status(429).json({ error: 'too many requests' });
+  }
+  hits.push(now);
+  feedbackHits.set(ip, hits);
+  if (feedbackHits.size > 1000) {
+    for (const [key, times] of feedbackHits) {
+      if (!times.length || now - times[times.length - 1] >= FEEDBACK_WINDOW_MS) feedbackHits.delete(key);
+    }
+  }
+
+  try {
+    run('INSERT INTO feedback (name, email, message, created_at) VALUES (?, ?, ?, ?)', [
+      name || null,
+      email || null,
+      message,
+      now,
+    ]);
+  } catch (e) {
+    return res.status(500).json({ error: 'could not save feedback' });
+  }
+  return res.status(201).json({ ok: true });
+});
+
 app.get('/admin', (req, res) => {
   sendVersionedHtml(res, 'admin.html');
 });
@@ -131,6 +211,8 @@ app.get('/api/admin/stats', (req, res) => {
   let topSessions = [];
   let recentReports = [];
   let activeBanRows = [];
+  let feedbackCount = 0;
+  let feedbackRows = [];
   try {
     const banCountRows = all('SELECT COUNT(*) AS n FROM bans WHERE until > ?', [now]);
     activeBans = banCountRows && banCountRows[0] ? Number(banCountRows[0].n) || 0 : 0;
@@ -139,6 +221,12 @@ app.get('/api/admin/stats', (req, res) => {
     );
     recentReports = all('SELECT id, reason, created_at FROM reports ORDER BY id DESC LIMIT 20');
     activeBanRows = all('SELECT key, until, count FROM bans WHERE until > ? ORDER BY until DESC', [now]);
+  } catch (e) {}
+
+  try {
+    const fcRow = all('SELECT COUNT(*) AS n FROM feedback');
+    feedbackCount = fcRow && fcRow[0] ? Number(fcRow[0].n) || 0 : 0;
+    feedbackRows = all('SELECT id, name, email, message, created_at FROM feedback ORDER BY id DESC LIMIT 20');
   } catch (e) {}
 
   res.json({
@@ -153,6 +241,14 @@ app.get('/api/admin/stats', (req, res) => {
       total_reports: getStat('total_reports'),
     },
     activeBans,
+    feedbackCount,
+    feedback: feedbackRows.map((f) => ({
+      id: f.id,
+      name: f.name || '',
+      email: f.email || '',
+      message: f.message || '',
+      created_at: Number(f.created_at) || 0,
+    })),
     sessions: topSessions.map((s) => ({
       session_key: maskKey(s.session_key),
       msg_count: Number(s.msg_count) || 0,

@@ -25,7 +25,7 @@ npm start     # → http://localhost:3000
 ```
 
 - If the `PORT` env var is set it is used; otherwise 3000.
-- The database `data/bs.db` (SQLite, `node:sqlite`) is auto-created on first run — only ban keys and reports are saved there (see Moderation below).
+- The database `data/bs.db` (SQLite, `node:sqlite`) is auto-created on first run — only ban keys, reports and feedback messages are saved there (see Moderation below).
 
 ---
 
@@ -65,7 +65,7 @@ If you type an abusive word (any word from `data/abuse-words.txt`) in a message,
 
 ```bash
 node test/moderation.test.js   # 36 pass — abuse words, normalize, contact block, ban ladder
-node test/pair.test.js         # 27 pass — boots the whole server+DB and runs the full pair/voice/report/gender-matching flow
+node test/pair.test.js         # 32 pass — boots the whole server+DB and runs the full pair/voice/report/gender-matching flow
 ```
 
 ---
@@ -76,7 +76,30 @@ node test/pair.test.js         # 27 pass — boots the whole server+DB and runs 
 - **Report → 5-minute ban:** when a partner reports you, the reported side is instantly **banned for 5 minutes** — the pair breaks and a new "Find a BeautifulSoul" is blocked. The report row is persisted in the DB.
 - **Contact blocking:** phone numbers (`017…`, `+880…`), emails (including `gmail dot com`), URLs, and social media (facebook/whatsapp/telegram/`@username`) trigger a 10-minute block — the message never reaches the partner.
 - **Escalating ban ladder:** when abusive language is detected the message is never delivered, the pair breaks immediately, and the sender gets a ban that escalates **per session: 10 → 20 → 40 → 80 → 160 minutes → 24 hours (1440)**. After that it stays at 24 hours. Bans apply to **both the session key and the IP** — a new tab in the same browser is blocked, and a new browser from the same IP is blocked too.
-- **Privacy by design — messages are never stored:** no messages, no conversations, no identities are persisted anywhere. The DB keeps only two things: **ban keys** (anonymous session-key/IP + punishment time, in the `bans` table) and **reports** (anonymous session-key + reason, in the `reports` table).
+- **Privacy by design — messages are never stored:** no messages, no conversations, no identities are persisted anywhere. The DB keeps three things: **ban keys** (anonymous session-key/IP + punishment time, in the `bans` table), **reports** (anonymous session-key + reason, in the `reports` table) and **feedback messages** (what visitors submit through the feedback form, in the `feedback` table).
+
+---
+
+## 🌐 Public API
+
+### `GET /api/stats` (public, no auth)
+
+    {"sessions":0,"pairs":0,"messages":0,"calls":0,"voiceMinutes":0,"reports":0}
+
+- All six values are numbers (`0` defaults), read from the internal stats table (`total_sessions`, `total_pairs`, `total_messages`, `total_calls`, `total_voice_seconds`, `total_reports`).
+- `voiceMinutes` = `total_voice_seconds / 60`, rounded to one decimal.
+
+### `POST /api/feedback` (public, no auth)
+
+JSON body `{"name":"...","email":"...","message":"..."}` — the backend of the site's feedback form.
+
+- `name` — optional; trimmed, max 60 characters.
+- `email` — optional; if present it must look like `name@domain.tld` and be max 120 characters.
+- `message` — required; trimmed length 10–1000 characters.
+- Valid → `201 {"ok":true}` and the row is saved in the `feedback` table.
+- Invalid → `400 {"error":"validation failed","fields":{...}}` with a short human-readable reason per bad field.
+- Rate limited: max **5 accepted** messages per IP per 10 minutes → `429 {"error":"too many requests"}`.
+- Responses are sent with `Cache-Control: no-store`.
 
 ---
 
@@ -111,7 +134,7 @@ pc = new RTCPeerConnection({
 
 - Open **`/admin`** on your deployed site (for example `https://beautiful-soul.onrender.com/admin`) and enter the **ADMIN_KEY** when asked.
 - The key lives in **Render Dashboard → your service → Environment** — `render.yaml` auto-generates `ADMIN_KEY` on the first deploy, and Render shows its value there.
-- It shows: live online count, active pairs, totals (sessions, pairs, messages, calls, voice minutes, reports), the last 20 reports, currently active bans with remaining time, and the top 10 sessions by message count. The page auto-refreshes every 5 seconds.
+- It shows: live online count, active pairs, totals (sessions, pairs, messages, calls, voice minutes, reports), a **Feedback** card with the total feedback count, the last 20 reports, the last 20 feedback messages (Name / Email / Message / When), currently active bans with remaining time, and the top 10 sessions by message count. The page auto-refreshes every 5 seconds.
 - Read-only and key-gated — the key is sent as an `x-admin-key` header and compared with a timing-safe hash on the server. Nothing identifying is exposed: session and ban keys are masked to their first 8 characters.
 
 ---
@@ -123,7 +146,7 @@ pc = new RTCPeerConnection({
 - **No accounts, no names, no numbers, no emails** — nothing is ever asked.
 - Your only identity is an **anonymous session key** (random 32-hex) that stays in your browser (`localStorage`).
 - Chat messages are **never stored on the server** — the server only relays each message and then forgets it. Voice audio **never touches the server** (P2P).
-- Only two things are saved in the DB: ban keys (to keep blocks in place) and reports (complaints). Even these carry no name or contact info — just a random key.
+- Only three things are saved in the DB: ban keys (to keep blocks in place), reports (complaints) and feedback messages (the name/email/message someone chose to type into the feedback form). Ban keys and reports carry no name or contact info — just a random key.
 - Still, be careful: sharing your phone number or address in chat is risky — staying anonymous is recommended. 18+ • Be respectful.
 
 ---
@@ -148,10 +171,10 @@ pc = new RTCPeerConnection({
 
 ```
 beautiful-soul/
-├── server.js               # express + socket.io bootstrap, /api/health, /api/online
+├── server.js               # express + socket.io bootstrap, /api/health, /api/online, /api/stats, /api/feedback
 ├── package.json            # npm start, engines node >=22
 ├── src/
-│   ├── db.js               # node:sqlite wrapper (data/bs.db) — bans + reports tables
+│   ├── db.js               # node:sqlite wrapper (data/bs.db) — bans + reports + feedback tables
 │   ├── moderation.js       # abuse-words.txt hot-reload, normalize, contact regex, ban ladder
 │   ├── bans.js             # ban check/apply — session-key + IP, escalating count
 │   └── pair.js             # socket.io logic: find/cancel/skip queue, msg relay,
@@ -167,7 +190,7 @@ beautiful-soul/
 │   └── abuse-words.txt     # moderation word list (hot-reload)
 └── test/
     ├── moderation.test.js  # 36 checks
-    └── pair.test.js        # 27 checks — E2E (server + DB + socket.io-client)
+    └── pair.test.js        # 32 checks — E2E (server + DB + socket.io-client)
 ```
 
 ---

@@ -135,6 +135,7 @@
     setText('statVoiceMinutes', fmtMinutes(stats.total_voice_seconds));
     setText('statReports', num(stats.total_reports));
     setText('statBans', num(data.activeBans));
+    setText('statFeedback', data.feedbackCount != null ? num(data.feedbackCount) : (data.feedback || []).length);
 
     var reports = data.reports || [];
     var rBody = el('reportsBody');
@@ -144,6 +145,22 @@
     } else {
       for (var i = 0; i < reports.length; i++) {
         addRow(rBody, [reports[i].id, { text: reports[i].reason, wrap: true }, fmtWhen(reports[i].created_at)]);
+      }
+    }
+
+    var feedback = data.feedback || [];
+    var fBody = el('feedbackBody');
+    clearBody(fBody);
+    if (!feedback.length) {
+      addEmpty(fBody, 4, 'No feedback yet');
+    } else {
+      for (var fi = 0; fi < feedback.length; fi++) {
+        addRow(fBody, [
+          feedback[fi].name || '-',
+          { text: feedback[fi].email || '-', mono: true },
+          { text: feedback[fi].message, wrap: true },
+          fmtWhen(feedback[fi].created_at)
+        ]);
       }
     }
 
