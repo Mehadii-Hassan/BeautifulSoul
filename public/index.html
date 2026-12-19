@@ -3,20 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>Beautiful Soul — Voice chat with a Beautiful Soul</title>
-  <meta name="description" content="Voice chat and text with a new Beautiful Soul — no name, no login, totally private. 18+ • Be respectful • Abusive language is auto-blocked.">
+  <title>Beautiful Soul — Talk with a random Beautiful Soul | Voice & text</title>
+  <meta name="description" content="Talk with a random Beautiful Soul — random voice & text chat, no signup, no names, nothing left behind. 18+ • Be respectful • Abusive language is auto-blocked.">
+  <link rel="canonical" href="https://beautiful-soul.onrender.com/">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://beautiful-soul.onrender.com/">
   <meta property="og:site_name" content="Beautiful Soul">
-  <meta property="og:title" content="Beautiful Soul — Voice chat with a Beautiful Soul">
-  <meta property="og:description" content="Voice chat and text with a new Beautiful Soul — no name, no login, totally private.">
+  <meta property="og:title" content="Beautiful Soul — Talk with a random Beautiful Soul | Voice & text">
+  <meta property="og:description" content="Random voice & text chat with a new Beautiful Soul — no signup, no names, nothing left behind. 18+ • Be respectful • Abusive language is auto-blocked.">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary">
-  <meta name="theme-color" content="#0e0f1c">
+  <meta name="twitter:title" content="Beautiful Soul — Talk with a random Beautiful Soul | Voice & text">
+  <meta name="twitter:description" content="Random voice & text chat with a new Beautiful Soul — no signup, no names, nothing left behind. 18+ only.">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0f1c">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ff">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://beautiful-soul.onrender.com/#website",
+        "name": "Beautiful Soul",
+        "url": "https://beautiful-soul.onrender.com/"
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://beautiful-soul.onrender.com/#organization",
+        "name": "Beautiful Soul",
+        "url": "https://beautiful-soul.onrender.com/"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://beautiful-soul.onrender.com/#webpage",
+        "url": "https://beautiful-soul.onrender.com/",
+        "name": "Beautiful Soul — Talk with a random Beautiful Soul | Voice & text",
+        "description": "Random voice & text chat with a new Beautiful Soul — no signup, no names, nothing left behind. 18+ only.",
+        "isPartOf": { "@id": "https://beautiful-soul.onrender.com/#website" },
+        "about": { "@id": "https://beautiful-soul.onrender.com/#organization" },
+        "inLanguage": "en"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <script>(function () { var t = 'dark'; try { if (localStorage.getItem('bs_theme') === 'light') t = 'light'; } catch (e) {} document.documentElement.setAttribute('data-theme', t); })();</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <div class="aurora" aria-hidden="true">
     <div class="aurora-blob aurora-blob-1"></div>
     <div class="aurora-blob aurora-blob-2"></div>
@@ -67,7 +102,7 @@
     </div>
   </header>
 
-  <main class="stage">
+  <main class="stage" id="main" tabindex="-1">
     <section id="state-idle" class="state visible">
       <div class="hero">
         <p class="hero-eyebrow">NO SIGNUP • NO NAMES • 18+</p>
@@ -123,7 +158,8 @@
         </div>
       </div>
 
-      <section id="how" class="how-section" aria-label="How it works">
+      <section id="how" class="how-section" aria-labelledby="howTitle">
+        <h2 class="sr-only" id="howTitle">How it works</h2>
         <div class="how-tabs reveal" style="--reveal-delay: 0ms">
           <div class="how-tablist" role="tablist" aria-label="How Beautiful Soul works">
             <button type="button" class="how-tab" id="howTab-chat" role="tab" aria-selected="true" aria-controls="howPanel-chat" tabindex="0">Text chat</button>
@@ -529,13 +565,13 @@
       </section>
     </section>
 
-    <section id="state-searching" class="state">
+    <section id="state-searching" class="state" hidden>
       <div class="search-dots" aria-hidden="true"><span></span><span></span><span></span></div>
       <p class="search-label" id="searchLabel">Looking for someone…</p>
       <a class="link" id="cancelBtn" href="#">Cancel</a>
     </section>
 
-    <section id="state-paired" class="state">
+    <section id="state-paired" class="state" hidden>
       <div class="chat-area" id="chatArea" role="log" aria-live="polite"></div>
       <div class="typing-strip" id="typingStrip" hidden>
         <span class="typing-text">Beautiful Soul is typing</span>

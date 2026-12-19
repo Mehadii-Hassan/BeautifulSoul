@@ -76,11 +76,63 @@
     if (node) node.classList.toggle('visible', !!on);
   }
 
+  var STATE_IDS = {
+    idle: ['stateIdle', 'state-idle'],
+    searching: ['stateSearching', 'state-searching'],
+    paired: ['statePaired', 'state-paired']
+  };
+  var stateHideTimers = {};
+  var stateShowTimers = {};
+
+  function stateNode(key) {
+    return byId(STATE_IDS[key][0], STATE_IDS[key][1]);
+  }
+
+  function motionReduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+
   function setState(next) {
     appState = next;
-    showHide(byId('stateIdle', 'state-idle'), next === 'idle');
-    showHide(byId('stateSearching', 'state-searching'), next === 'searching');
-    showHide(byId('statePaired', 'state-paired'), next === 'paired');
+    var reduced = motionReduced();
+    var fading = false;
+    for (var key in STATE_IDS) {
+      if (key === next) continue;
+      var node = stateNode(key);
+      if (!node) continue;
+      if (stateShowTimers[key]) { clearTimeout(stateShowTimers[key]); stateShowTimers[key] = null; }
+      if (node.classList.contains('visible')) {
+        fading = true;
+        showHide(node, false);
+        if (stateHideTimers[key]) clearTimeout(stateHideTimers[key]);
+        if (reduced) {
+          node.hidden = true;
+          stateHideTimers[key] = null;
+        } else {
+          stateHideTimers[key] = setTimeout(function (n) {
+            return function () { n.hidden = true; };
+          }(node), 280);
+        }
+      } else if (stateHideTimers[key]) {
+        fading = true;
+      } else if (!node.hidden) {
+        node.hidden = true;
+      }
+    }
+    var target = stateNode(next);
+    if (!target) return;
+    if (stateShowTimers[next]) { clearTimeout(stateShowTimers[next]); stateShowTimers[next] = null; }
+    var reveal = function () {
+      if (stateHideTimers[next]) { clearTimeout(stateHideTimers[next]); stateHideTimers[next] = null; }
+      stateShowTimers[next] = null;
+      target.hidden = false;
+      showHide(target, true);
+    };
+    if (reduced || !fading) {
+      reveal();
+    } else {
+      stateShowTimers[next] = setTimeout(reveal, 300);
+    }
   }
 
   function initTheme() {
