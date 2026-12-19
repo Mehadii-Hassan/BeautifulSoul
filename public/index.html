@@ -95,7 +95,7 @@
               </span>
             </button>
           </div>
-          <button type="button" class="rules-btn" id="rulesBtn" aria-haspopup="dialog" aria-controls="rulesModal">Rules</button>
+          <button type="button" class="rules-btn" id="rulesBtn" aria-controls="rules">Rules</button>
           <p class="self-gender" id="selfGenderRow" hidden>
             <span>You are:</span>
             <span id="selfGenderLabel">&mdash;</span>
@@ -123,22 +123,186 @@
         </div>
       </div>
 
-      <section class="how-strip" id="how" aria-label="How it works">
-        <article class="how-card reveal" style="--reveal-delay: 0ms">
-          <span class="how-badge" aria-hidden="true">1</span>
-          <h2 class="how-title">Pick a soul</h2>
-          <p class="how-text">Choose a Male or Female Soul and get matched in seconds.</p>
-        </article>
-        <article class="how-card reveal" style="--reveal-delay: 90ms">
-          <span class="how-badge" aria-hidden="true">2</span>
-          <h2 class="how-title">Talk instantly</h2>
-          <p class="how-text">Chat by text or voice — no accounts, no names, nothing to set up.</p>
-        </article>
-        <article class="how-card reveal" style="--reveal-delay: 180ms">
-          <span class="how-badge" aria-hidden="true">3</span>
-          <h2 class="how-title">Stay safe</h2>
-          <p class="how-text">Abuse is auto-blocked, reports pause the chat for 5s, and every report is reviewed by a person.</p>
-        </article>
+      <section id="how" class="how-section" aria-label="How it works">
+        <div class="how-tabs reveal" style="--reveal-delay: 0ms">
+          <div class="how-tablist" role="tablist" aria-label="How Beautiful Soul works">
+            <button type="button" class="how-tab" id="howTab-chat" role="tab" aria-selected="true" aria-controls="howPanel-chat" tabindex="0">Text chat</button>
+            <button type="button" class="how-tab" id="howTab-voice" role="tab" aria-selected="false" aria-controls="howPanel-voice" tabindex="-1">Voice calls</button>
+            <button type="button" class="how-tab" id="howTab-safety" role="tab" aria-selected="false" aria-controls="howPanel-safety" tabindex="-1">Safety</button>
+            <span class="how-tab-ink" aria-hidden="true"></span>
+          </div>
+          <div class="how-panels">
+            <div class="how-panel is-shown" id="howPanel-chat" role="tabpanel" aria-labelledby="howTab-chat" tabindex="0">
+              <p>Get matched with a random Beautiful Soul instantly. Pick a Male Soul or a Female Soul and start talking — no accounts, no names. Your messages disappear the moment you both leave.</p>
+            </div>
+            <div class="how-panel" id="howPanel-voice" role="tabpanel" aria-labelledby="howTab-voice" tabindex="0" hidden>
+              <p>Request a voice call inside any chat. Calls are browser-to-browser WebRTC audio, relayed through STUN/TURN servers so it works behind strict networks. Accept, decline, mute or end anytime.</p>
+            </div>
+            <div class="how-panel" id="howPanel-safety" role="tabpanel" aria-labelledby="howTab-safety" tabindex="0" hidden>
+              <p>Abusive language is auto-blocked the moment it's sent. Report someone and they're blocked for 5 seconds while your report is saved for human review. 18+ only — bots and AI agents are banned.</p>
+            </div>
+          </div>
+        </div>
+        <div class="how-strip">
+          <article class="how-card reveal" style="--reveal-delay: 90ms">
+            <span class="how-badge" aria-hidden="true">1</span>
+            <h2 class="how-title">Pick a soul</h2>
+            <p class="how-text">Choose a Male or Female Soul and get matched in seconds.</p>
+          </article>
+          <article class="how-card reveal" style="--reveal-delay: 180ms">
+            <span class="how-badge" aria-hidden="true">2</span>
+            <h2 class="how-title">Talk instantly</h2>
+            <p class="how-text">Chat by text or voice — no accounts, no names, nothing to set up.</p>
+          </article>
+          <article class="how-card reveal" style="--reveal-delay: 270ms">
+            <span class="how-badge" aria-hidden="true">3</span>
+            <h2 class="how-title">Stay safe</h2>
+            <p class="how-text">Abuse is auto-blocked, reports pause the chat for 5s, and every report is reviewed by a person.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="rules" class="rules-section" aria-labelledby="rulesTitle">
+        <p class="section-eyebrow reveal" style="--reveal-delay: 0ms">COMMUNITY RULES</p>
+        <h2 class="section-title reveal" style="--reveal-delay: 60ms" id="rulesTitle">Simple rules, respected by everyone</h2>
+        <p class="section-intro reveal" style="--reveal-delay: 120ms">Eight short rules keep every conversation kind, clean and human. Everyone who chats here agrees to them.</p>
+        <div class="rules-accordion reveal" id="rulesAccordion" style="--reveal-delay: 180ms">
+          <div class="acc-item open">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-1" aria-expanded="true" aria-controls="accPanel-1">
+                <span class="acc-ico" aria-hidden="true">🚨</span>
+                <span class="acc-label">Nothing saved</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-1" role="region" aria-labelledby="accBtn-1">
+              <div class="acc-panel-inner">
+                <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-2" aria-expanded="false" aria-controls="accPanel-2">
+                <span class="acc-ico" aria-hidden="true">🔞</span>
+                <span class="acc-label">Adults only</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-2" role="region" aria-labelledby="accBtn-2">
+              <div class="acc-panel-inner">
+                <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-3" aria-expanded="false" aria-controls="accPanel-3">
+                <span class="acc-ico" aria-hidden="true">🤝</span>
+                <span class="acc-label">Be respectful</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-3" role="region" aria-labelledby="accBtn-3">
+              <div class="acc-panel-inner">
+                <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-4" aria-expanded="false" aria-controls="accPanel-4">
+                <span class="acc-ico" aria-hidden="true">🧼</span>
+                <span class="acc-label">Keep it clean</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-4" role="region" aria-labelledby="accBtn-4">
+              <div class="acc-panel-inner">
+                <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-5" aria-expanded="false" aria-controls="accPanel-5">
+                <span class="acc-ico" aria-hidden="true">🔒</span>
+                <span class="acc-label">Stay private</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-5" role="region" aria-labelledby="accBtn-5">
+              <div class="acc-panel-inner">
+                <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-6" aria-expanded="false" aria-controls="accPanel-6">
+                <span class="acc-ico" aria-hidden="true">🚫</span>
+                <span class="acc-label">No ads or scams</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-6" role="region" aria-labelledby="accBtn-6">
+              <div class="acc-panel-inner">
+                <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-7" aria-expanded="false" aria-controls="accPanel-7">
+                <span class="acc-ico" aria-hidden="true">🙋</span>
+                <span class="acc-label">Humans only</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-7" role="region" aria-labelledby="accBtn-7">
+              <div class="acc-panel-inner">
+                <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-item">
+            <h3 class="acc-heading">
+              <button type="button" class="acc-btn" id="accBtn-8" aria-expanded="false" aria-controls="accPanel-8">
+                <span class="acc-ico" aria-hidden="true">🚩</span>
+                <span class="acc-label">Report rule breakers</span>
+                <span class="acc-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </button>
+            </h3>
+            <div class="acc-panel" id="accPanel-8" role="region" aria-labelledby="accBtn-8">
+              <div class="acc-panel-inner">
+                <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </section>
 
@@ -220,47 +384,6 @@
     <div class="ban-card">
       <div class="ban-timer" id="banTimer">00:00</div>
       <p class="ban-notice" id="banNotice">You are temporarily blocked due to abusive language or a report. You can try again when the time is up.</p>
-    </div>
-  </div>
-
-  <div class="rules-modal" id="rulesModal" role="dialog" aria-modal="true" aria-label="Rules">
-    <div class="rules-card">
-      <button type="button" class="rules-close" id="rulesClose" aria-label="Close rules">✕</button>
-      <h2 class="rules-title">Rules</h2>
-      <div class="rules-grid">
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🚨</span>Nothing saved</h2>
-          <p>Chats vanish the moment you both leave. Only reported conversations are kept so moderators can review them.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🔞</span>Adults only</h2>
-          <p>You must be 18 or older to chat here. If you are not, this is not the place for you yet.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🤝</span>Be respectful</h2>
-          <p>No harassment, threats, or hate. The person on the other end is a real human, so treat them like one.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🧼</span>Keep it clean</h2>
-          <p>No sexual content. Keep the conversation somewhere everyone can feel comfortable.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🔒</span>Stay private</h2>
-          <p>No phone numbers, links, or social media handles. You came here to be unknown, so stay that way.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🚫</span>No ads or scams</h2>
-          <p>No selling, spamming, or anything illegal. This is a place to talk, not to market.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🙋</span>Humans only</h2>
-          <p>No bots, no AI, no scripts. Just two real people having a real conversation.</p>
-        </div>
-        <div class="rule-card">
-          <h2><span class="rule-ico" aria-hidden="true">🚩</span>Report rule breakers</h2>
-          <p>See someone breaking the rules? Report them. Every report is reviewed by a person.</p>
-        </div>
-      </div>
     </div>
   </div>
 
