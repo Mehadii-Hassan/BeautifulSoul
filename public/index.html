@@ -30,7 +30,8 @@
     <div class="particle"></div>
     <div class="particle"></div>
   </div>
-  <header class="bs-header">
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <header class="bs-header" id="bsHeader">
     <div class="bs-header-inner">
       <div class="bs-brand">
         <a class="brand-link" href="/">
@@ -39,6 +40,19 @@
         </a>
         <p class="tagline">Voice chat with a Beautiful Soul</p>
       </div>
+      <nav class="bs-nav" aria-label="Primary">
+        <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navPanel" aria-label="Menu">
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+        </button>
+        <div class="nav-panel" id="navPanel">
+          <a class="nav-link" href="#how">How it works</a>
+          <a class="nav-link" href="#rules">Rules</a>
+          <a class="nav-link" href="#stories">Stories</a>
+          <a class="nav-link" href="#faq">FAQ</a>
+        </div>
+      </nav>
       <div class="bs-header-actions">
         <span class="online-pill" id="onlinePill" title="Online now">
           <span class="dot" aria-hidden="true"></span>
@@ -56,6 +70,8 @@
   <main class="stage">
     <section id="state-idle" class="state visible">
       <div class="hero">
+        <p class="hero-eyebrow">NO SIGNUP • NO NAMES • 18+</p>
+        <h1 class="hero-title" id="heroTitle">Every stranger is a <span class="grad-text">Beautiful Soul</span>.</h1>
         <p class="hero-sub">One random person, one real conversation. Talk by voice or text — no signup, no names, nothing left behind.</p>
         <div class="hero-stats">
           <p class="hero-online" title="People online right now">
@@ -86,8 +102,44 @@
             <span aria-hidden="true">&mdash;</span>
             <a class="link" id="changeGenderLink" href="#">change</a>
           </p>
+          <div class="stats-band" id="statsBand" role="group" aria-label="Beautiful Soul in numbers">
+            <div class="stat-card is-skeleton">
+              <span class="stat-value" id="statPairs">0</span>
+              <span class="stat-label">Conversations started</span>
+            </div>
+            <div class="stat-card is-skeleton">
+              <span class="stat-value" id="statMessages">0</span>
+              <span class="stat-label">Messages sent</span>
+            </div>
+            <div class="stat-card is-skeleton">
+              <span class="stat-value" id="statVoice">0.0</span>
+              <span class="stat-label">Voice minutes</span>
+            </div>
+            <div class="stat-card is-skeleton">
+              <span class="stat-value" id="statCalls">0</span>
+              <span class="stat-label">Voice calls</span>
+            </div>
+          </div>
         </div>
       </div>
+
+      <section class="how-strip" id="how" aria-label="How it works">
+        <article class="how-card reveal" style="--reveal-delay: 0ms">
+          <span class="how-badge" aria-hidden="true">1</span>
+          <h2 class="how-title">Pick a soul</h2>
+          <p class="how-text">Choose a Male or Female Soul and get matched in seconds.</p>
+        </article>
+        <article class="how-card reveal" style="--reveal-delay: 90ms">
+          <span class="how-badge" aria-hidden="true">2</span>
+          <h2 class="how-title">Talk instantly</h2>
+          <p class="how-text">Chat by text or voice — no accounts, no names, nothing to set up.</p>
+        </article>
+        <article class="how-card reveal" style="--reveal-delay: 180ms">
+          <span class="how-badge" aria-hidden="true">3</span>
+          <h2 class="how-title">Stay safe</h2>
+          <p class="how-text">Abuse is auto-blocked, reports pause the chat for 5s, and every report is reviewed by a person.</p>
+        </article>
+      </section>
     </section>
 
     <section id="state-searching" class="state">

@@ -954,6 +954,221 @@
     remoteAudioEl();
   }
 
+  // == Header: nav & progress ==
+  function initHeaderNav() {
+    var header = byId('bsHeader');
+    var progress = byId('scrollProgress');
+    var stage = document.querySelector('.stage');
+    var ticking = false;
+
+    function scrollState() {
+      var doc = document.scrollingElement || document.documentElement;
+      var top = doc ? (doc.scrollTop || 0) : 0;
+      var max = doc ? Math.max(0, (doc.scrollHeight || 0) - (doc.clientHeight || 0)) : 0;
+      if (!max && stage && stage.scrollHeight > stage.clientHeight) {
+        top = stage.scrollTop || 0;
+        max = Math.max(0, stage.scrollHeight - stage.clientHeight);
+      }
+      return { top: top, max: max };
+    }
+
+    function applyScroll() {
+      ticking = false;
+      var s = scrollState();
+      if (progress) {
+        var p = s.max > 0 ? Math.min(1, Math.max(0, s.top / s.max)) : 0;
+        progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+      if (header) header.classList.toggle('is-scrolled', s.top > 24);
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(applyScroll);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if (stage) stage.addEventListener('scroll', onScroll, { passive: true });
+    applyScroll();
+
+    var toggle = byId('navToggle');
+    var panel = byId('navPanel');
+    var navIsOpen = function () { return !!(panel && panel.classList.contains('open')); };
+    var closeNav = function () {
+      if (!panel || !toggle) return;
+      panel.classList.remove('open');
+      toggle.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+    if (toggle && panel) {
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = !navIsOpen();
+        panel.classList.toggle('open', open);
+        toggle.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', function (e) {
+        if (!navIsOpen()) return;
+        if (panel.contains(e.target) || toggle.contains(e.target)) return;
+        closeNav();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.keyCode === 27) closeNav();
+      });
+      var links = panel.querySelectorAll('.nav-link');
+      for (var i = 0; i < links.length; i++) {
+        links[i].addEventListener('click', function () { closeNav(); });
+      }
+    }
+
+    if ('IntersectionObserver' in window) {
+      var ids = ['how', 'rules', 'stories', 'faq'];
+      var sections = [];
+      for (var j = 0; j < ids.length; j++) {
+        var sec = document.getElementById(ids[j]);
+        if (sec) sections.push(sec);
+      }
+      if (sections.length) {
+        var setActive = function (target) {
+          var all = document.querySelectorAll('.nav-link');
+          for (var k = 0; k < all.length; k++) {
+            var on = !!target && all[k].getAttribute('href') === '#' + target.id;
+            all[k].classList.toggle('active', on);
+          }
+        };
+        var navObserver = new IntersectionObserver(function (entries) {
+          for (var m = 0; m < entries.length; m++) {
+            if (entries[m].isIntersecting) setActive(entries[m].target);
+          }
+        }, { rootMargin: '-40% 0px -55% 0px' });
+        for (var n = 0; n < sections.length; n++) navObserver.observe(sections[n]);
+      }
+    }
+  }
+
+  // == Landing: stats counters ==
+  function initStatsBand() {
+    var band = byId('statsBand');
+    if (!band) return;
+    var defs = [
+      { id: 'statPairs', key: 'pairs', decimals: 0 },
+      { id: 'statMessages', key: 'messages', decimals: 0 },
+      { id: 'statVoice', key: 'voiceMinutes', decimals: 1 },
+      { id: 'statCalls', key: 'calls', decimals: 0 }
+    ];
+    var reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    var lastJson = '';
+
+    function setSkeleton(on) {
+      var cards = band.querySelectorAll('.stat-card');
+      for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-skeleton', !!on);
+    }
+
+    function countUp(node, target, decimals) {
+      if (reduced || typeof window.requestAnimationFrame !== 'function') {
+        node.textContent = target.toFixed(decimals);
+        return;
+      }
+      var start = null;
+      var dur = 900;
+      var step = function (ts) {
+        if (start === null) start = ts;
+        var t = Math.min(1, (ts - start) / dur);
+        var eased = 1 - Math.pow(1 - t, 3);
+        node.textContent = (target * eased).toFixed(decimals);
+        if (t < 1) window.requestAnimationFrame(step);
+        else node.textContent = target.toFixed(decimals);
+      };
+      window.requestAnimationFrame(step);
+    }
+
+    function applyStats(d) {
+      var vals = [];
+      for (var i = 0; i < defs.length; i++) {
+        var raw = Number(d[defs[i].key]);
+        if (!isFinite(raw) || raw < 0) return false;
+        vals.push(raw);
+      }
+      var json = JSON.stringify(vals);
+      if (json === lastJson) return true;
+      lastJson = json;
+      band.hidden = false;
+      setSkeleton(false);
+      for (var j = 0; j < defs.length; j++) {
+        var node = byId(defs[j].id);
+        if (node) countUp(node, vals[j], defs[j].decimals);
+      }
+      return true;
+    }
+
+    function fetchStats() {
+      fetch('/api/stats')
+        .then(function (r) {
+          if (!r.ok) throw new Error('stats-http-' + r.status);
+          return r.json();
+        })
+        .then(function (d) {
+          if (!d || typeof d !== 'object') throw new Error('stats-shape');
+          if (!applyStats(d)) band.hidden = true;
+        })
+        .catch(function () { band.hidden = true; });
+    }
+
+    fetchStats();
+    setInterval(fetchStats, 60000);
+  }
+
+  // == Landing: reveal ==
+  function initReveal() {
+    var nodes = document.querySelectorAll('.reveal');
+    if (!nodes.length) return;
+    var reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (reduced || !('IntersectionObserver' in window)) {
+      for (var i = 0; i < nodes.length; i++) nodes[i].classList.add('revealed');
+      return;
+    }
+    var revealObserver = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (!entries[i].isIntersecting) continue;
+        entries[i].target.classList.add('revealed');
+        revealObserver.unobserve(entries[i].target);
+      }
+    }, { threshold: 0.15 });
+    for (var j = 0; j < nodes.length; j++) revealObserver.observe(nodes[j]);
+  }
+
+  // == Landing: hero & aurora ==
+  function initHeroMotion() {
+    var blobs = document.querySelectorAll('.aurora-blob');
+    if (!blobs.length) return;
+    var fine = false;
+    try {
+      fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {}
+    if (!fine) return;
+    var raf = null;
+    var tx = 0;
+    var ty = 0;
+    window.addEventListener('pointermove', function (e) {
+      tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 16;
+      ty = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 16;
+      if (raf) return;
+      raf = window.requestAnimationFrame(function () {
+        raf = null;
+        for (var i = 0; i < blobs.length; i++) {
+          var depth = 0.5 + (blobs.length > 1 ? i / (blobs.length - 1) : 0) * 0.5;
+          blobs[i].style.setProperty('--par-x', (tx * depth).toFixed(2) + 'px');
+          blobs[i].style.setProperty('--par-y', (ty * depth).toFixed(2) + 'px');
+        }
+      });
+    }, { passive: true });
+  }
+
   function init() {
     sessionKey = getSessionKey();
     initTheme();
@@ -963,6 +1178,10 @@
     ensureSocket();
     fetchOnline();
     setInterval(fetchOnline, 15000);
+    initHeaderNav();
+    initStatsBand();
+    initReveal();
+    initHeroMotion();
   }
 
   if (document.readyState === 'loading') {
