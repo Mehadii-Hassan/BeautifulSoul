@@ -1585,6 +1585,20 @@ body.chat-shell .stage { padding: var(--sp-4); }
 
   .btn-next { padding: 10px 14px; }
 
+  .chat-head { flex-wrap: wrap; }
+
+  .partner-label {
+    flex: 1 1 100%;
+    font-size: clamp(10.5px, 3vw, 12px);
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .btn-next { margin-left: auto; }
+
   .rules-block { margin-top: var(--sp-6); }
 
   .rules-list { grid-template-columns: 1fr; }

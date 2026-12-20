@@ -767,6 +767,7 @@
     input.value = '';
     resetInputHeight();
     stopTypingSend();
+    input.focus({ preventScroll: true });
     var msgId = newMsgId();
     var replyPayload = null;
     if (replyTo && typeof replyTo.id === 'string' && replyTo.id) {
@@ -1555,7 +1556,10 @@
     var end = byId('endBtn');
     if (end) end.addEventListener('click', onEndCall);
     var send = byId('sendBtn');
-    if (send) send.addEventListener('click', sendMessage);
+    if (send) {
+      send.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      send.addEventListener('click', sendMessage);
+    }
     var pill = byId('newMessagesPill');
     if (pill) pill.addEventListener('click', function () {
       resetUnread();
