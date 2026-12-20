@@ -457,10 +457,23 @@ button { font-family: inherit; cursor: pointer; }
 .self-gender {
   margin: 0;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
+  padding: 8px 14px;
   font-size: 13px;
   color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+
+.self-gender[hidden] { display: none; }
+
+.self-gender #selfGenderLabel {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .self-gender .link {
@@ -1525,15 +1538,8 @@ button { font-family: inherit; cursor: pointer; }
   margin: 0 auto;
 }
 
-.footer-motto {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
 .footer-copy {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 0.8rem;
   color: var(--muted);
 }
