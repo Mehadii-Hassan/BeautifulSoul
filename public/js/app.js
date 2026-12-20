@@ -17,6 +17,10 @@
   var typingDebounce = null;
   var typingKeepAlive = null;
   var typingHideTimer = null;
+  var nearBottom = true;
+  var unreadCount = 0;
+  var lastVVHeight = null;
+  var lastWinHeight = null;
   var pc = null;
   var localStream = null;
   var remoteReady = false;
@@ -184,7 +188,6 @@
       strip = document.createElement('div');
       strip.id = 'typingStrip';
       strip.className = 'typing-strip';
-      strip.hidden = true;
       var txt = document.createElement('span');
       txt.className = 'typing-text';
       txt.textContent = 'Beautiful Soul is typing';
@@ -201,15 +204,7 @@
   function showTyping(on) {
     var strip = typingStripEl();
     if (!strip) return;
-    if (on) {
-      strip.hidden = false;
-      strip.classList.add('visible');
-      var area = byId('chatArea');
-      if (area && chatNearBottom(area)) pinChatBottom();
-    } else {
-      strip.hidden = true;
-      strip.classList.remove('visible');
-    }
+    strip.classList.toggle('visible', !!on);
   }
 
   function resetTypingState() {
@@ -260,7 +255,11 @@
     }
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = false;
+    nearBottom = true;
+    resetUnread();
   }
+
+  var NEAR_BOTTOM_PX = 80;
 
   function pinChatBottom() {
     var area = byId('chatArea');
@@ -268,20 +267,73 @@
     area.scrollTop = area.scrollHeight;
   }
 
-  function setupViewportPin() {
-    var vv = window.visualViewport;
-    if (vv && typeof vv.addEventListener === 'function') {
-      vv.addEventListener('resize', pinChatBottom);
-      vv.addEventListener('scroll', pinChatBottom);
-    } else {
-      window.addEventListener('resize', pinChatBottom);
-    }
-    var input = byId('msgInput');
-    if (input) input.addEventListener('focus', pinChatBottom);
+  function chatNearBottom(area) {
+    return area.scrollHeight - area.scrollTop - area.clientHeight <= NEAR_BOTTOM_PX;
   }
 
-  function chatNearBottom(area) {
-    return area.scrollHeight - area.scrollTop - area.clientHeight <= 120;
+  function updateNearBottom() {
+    var area = byId('chatArea');
+    if (!area) return;
+    var was = nearBottom;
+    nearBottom = chatNearBottom(area);
+    if (nearBottom && !was) resetUnread();
+  }
+
+  function setupScrollTracking() {
+    var area = byId('chatArea');
+    if (!area || typeof area.addEventListener !== 'function') return;
+    area.addEventListener('scroll', updateNearBottom, { passive: true });
+  }
+
+  function scrollToChatBottom(smooth) {
+    var area = byId('chatArea');
+    if (!area) return;
+    if (!smooth || motionReduced() || typeof area.scrollTo !== 'function') {
+      pinChatBottom();
+      return;
+    }
+    area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+  }
+
+  function showUnreadPill() {
+    var pill = byId('newMessagesPill');
+    if (!pill) return;
+    var label = unreadCount > 1 ? 'New messages (' + unreadCount + ') \u2193' : 'New messages \u2193';
+    pill.textContent = label;
+    pill.classList.add('show');
+  }
+
+  function resetUnread() {
+    unreadCount = 0;
+    var pill = byId('newMessagesPill');
+    if (pill) pill.classList.remove('show');
+  }
+
+  function setupViewportPin() {
+    var vv = window.visualViewport;
+    function onViewportResize(prev, height) {
+      if (prev === null) return;
+      if (Math.abs(height - prev) > 120 && nearBottom) pinChatBottom();
+    }
+    if (vv && typeof vv.addEventListener === 'function') {
+      lastVVHeight = vv.height;
+      vv.addEventListener('resize', function () {
+        var prev = lastVVHeight;
+        lastVVHeight = vv.height;
+        onViewportResize(prev, lastVVHeight);
+      });
+    } else {
+      lastWinHeight = window.innerHeight;
+      window.addEventListener('resize', function () {
+        var prev = lastWinHeight;
+        lastWinHeight = window.innerHeight;
+        onViewportResize(prev, lastWinHeight);
+      });
+    }
+    var input = byId('msgInput');
+    if (input) input.addEventListener('focus', function () {
+      if (nearBottom) pinChatBottom();
+    });
   }
 
   function appendBubble(text, mine) {
@@ -289,17 +341,21 @@
     if (!area) return;
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = true;
-    var stick = chatNearBottom(area);
     var b = document.createElement('div');
     b.className = 'bubble ' + (mine ? 'mine' : 'theirs');
     b.textContent = text;
     area.appendChild(b);
-    if (!stick) return;
-    if (motionReduced() || typeof area.scrollTo !== 'function') {
-      pinChatBottom();
+    if (mine) {
+      resetUnread();
+      scrollToChatBottom(true);
       return;
     }
-    area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+    if (nearBottom) {
+      scrollToChatBottom(true);
+    } else {
+      unreadCount += 1;
+      showUnreadPill();
+    }
   }
 
   function sendMessage() {
@@ -1075,6 +1131,11 @@
     if (end) end.addEventListener('click', onEndCall);
     var send = byId('sendBtn');
     if (send) send.addEventListener('click', sendMessage);
+    var pill = byId('newMessagesPill');
+    if (pill) pill.addEventListener('click', function () {
+      resetUnread();
+      scrollToChatBottom(true);
+    });
     var input = byId('msgInput');
     if (input) {
       input.maxLength = 1000;
@@ -1115,6 +1176,7 @@
     initTheme();
     bindUI();
     updateSelfGenderUI();
+    setupScrollTracking();
     setupViewportPin();
     ensureSocket();
     fetchOnline();

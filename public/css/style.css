@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Beautiful Soul — restrained design system
    Neutrals + one violet accent. Solid surfaces, calm motion.
    ============================================================ */
@@ -32,6 +32,7 @@
   --header-bg: rgba(15, 16, 32, 0.82);
   --overlay-bg: rgba(10, 9, 24, 0.6);
   --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.3);
   --hover-tint: rgba(255, 255, 255, 0.06);
 
   --scrollbar-thumb: rgba(255, 255, 255, 0.16);
@@ -80,6 +81,7 @@
   --header-bg: rgba(247, 246, 252, 0.85);
   --overlay-bg: rgba(24, 20, 58, 0.4);
   --shadow-modal: 0 12px 32px rgba(40, 30, 90, 0.16);
+  --shadow-pill: 0 6px 18px rgba(24, 20, 58, 0.2);
   --hover-tint: rgba(24, 20, 58, 0.05);
 
   --scrollbar-thumb: rgba(24, 20, 58, 0.22);
@@ -624,23 +626,21 @@ button { font-family: inherit; cursor: pointer; }
 .typing-strip {
   width: 100%;
   flex: none;
-  display: none;
+  display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 2px var(--sp-2);
-  min-height: 22px;
+  height: 26px;
+  padding: 0 var(--sp-2);
   font-size: 0.8rem;
   color: var(--muted);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--t-fast) ease, visibility var(--t-fast) ease;
 }
 
 .typing-strip.visible {
-  display: flex;
-  animation: strip-in 160ms ease;
-}
-
-@keyframes strip-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  opacity: 1;
+  visibility: visible;
 }
 
 .typing-text {
@@ -718,6 +718,7 @@ button { font-family: inherit; cursor: pointer; }
 .btn-next svg { width: 17px; height: 17px; flex: none; }
 
 .chat-input {
+  position: relative;
   width: 100%;
   flex: none;
   display: flex;
@@ -742,6 +743,41 @@ button { font-family: inherit; cursor: pointer; }
 .chat-input input::placeholder { color: var(--muted); }
 
 .chat-input input:focus { border-color: var(--accent); }
+
+.new-messages-pill {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: calc(100% - 16px);
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--btn-bg);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-pill);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 8px) scale(0.92);
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) ease, visibility var(--t-fast) ease;
+  z-index: 6;
+}
+
+.new-messages-pill.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+}
 
 .call-btn {
   flex: none;
@@ -1257,5 +1293,6 @@ button { font-family: inherit; cursor: pointer; }
 
   .bubble { animation: none !important; }
 
-  .typing-strip.visible { animation: none !important; }
+  .new-messages-pill,
+  .typing-strip { transition: none !important; }
 }
