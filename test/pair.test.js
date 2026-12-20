@@ -320,6 +320,14 @@ async function main() {
   const roomId2 = pA2.roomId;
 
   // (8) voice relay + rtc-signal
+  for (let i = 0; i < 5; i++) {
+    const warmC = waitFor(C, 'msg');
+    A.emit('msg', { roomId: roomId2, text: 'warm a' + i });
+    await warmC;
+    const warmA = waitFor(A, 'msg');
+    C.emit('msg', { roomId: roomId2, text: 'warm c' + i });
+    await warmA;
+  }
   const vreqP = waitFor(A, 'voice-request');
   C.emit('voice-request', { roomId: roomId2 });
   const vreq = await vreqP;
@@ -341,6 +349,47 @@ async function main() {
   A.emit('skip', { roomId: roomId2 });
   const left2 = await left2P;
   assertCond('9. A skip -> C partner-left', left2 && left2.roomId === roomId2, JSON.stringify(left2));
+
+  const pairAP3 = waitFor(A, 'paired');
+  const pairCP3 = waitFor(C, 'paired');
+  A.emit('find', { self: 'male', want: 'female' });
+  C.emit('find', { self: 'female', want: 'male' });
+  const [pA4, pC4] = await Promise.all([pairAP3, pairCP3]);
+  assertCond('8d-0. A+C paired fresh for voice gate', pA4 && pC4 && pA4.roomId === pC4.roomId, 'A=' + JSON.stringify(pA4) + ' C=' + JSON.stringify(pC4));
+  const roomId4 = pA4.roomId;
+
+  let cRingSeen = false;
+  const cRingHandler = () => { cRingSeen = true; };
+  C.on('voice-request', cRingHandler);
+  const vrestP = waitFor(A, 'voice-restricted', 3000);
+  A.emit('voice-request', { roomId: roomId4 });
+  const vrest = await vrestP;
+  await sleep(400);
+  C.off('voice-request', cRingHandler);
+  assertCond(
+    "8d. under 10 msgs voice-request -> A gets voice-restricted with exact string",
+    vrest && vrest.message === "You can't call the BeautifulSoul untill 10 message",
+    JSON.stringify(vrest)
+  );
+  assertCond('8d-e. C receives NO voice-request within 400ms', !cRingSeen, 'seen=' + cRingSeen);
+
+  for (let i = 0; i < 5; i++) {
+    const gateC = waitFor(C, 'msg');
+    A.emit('msg', { roomId: roomId4, text: 'gate a' + i });
+    await gateC;
+    const gateA = waitFor(A, 'msg');
+    C.emit('msg', { roomId: roomId4, text: 'gate c' + i });
+    await gateA;
+  }
+  const vreq2P = waitFor(C, 'voice-request');
+  A.emit('voice-request', { roomId: roomId4 });
+  const vreq2 = await vreq2P;
+  assertCond('8e. after 10 msgs voice-request IS relayed to C', vreq2 && vreq2.roomId === roomId4, JSON.stringify(vreq2));
+
+  const left4P = waitFor(C, 'partner-left');
+  A.emit('skip', { roomId: roomId4 });
+  const left4 = await left4P;
+  assertCond('8f. A skip closes gated pair', left4 && left4.roomId === roomId4, JSON.stringify(left4));
 
   // (10) abuse message -> banned + partner-left
   const pairAP2 = waitFor(A, 'paired');

@@ -135,7 +135,7 @@ function createPairNamespace(io) {
         const roomId = 'p_' + crypto.randomBytes(8).toString('hex');
         socket.join(roomId);
         partner.join(roomId);
-        pairs.set(roomId, { a: socket.id, b: partnerId });
+        pairs.set(roomId, { a: socket.id, b: partnerId, msgCount: 0 });
         roomOf.set(socket.id, roomId);
         roomOf.set(partnerId, roomId);
         bumpStat('total_pairs');
@@ -199,6 +199,7 @@ function createPairNamespace(io) {
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
       if (partner) {
+        pair.msgCount += 1;
         bumpStat('total_messages');
         upsertSession(socket.data.sessionKey, { msgDelta: 1 });
         const msgPayload = { roomId, text, at: Date.now(), id };
@@ -266,6 +267,10 @@ function createPairNamespace(io) {
       if (typeof roomId !== 'string') return;
       const pair = pairs.get(roomId);
       if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
+      if (!pair.msgCount || pair.msgCount < 10) {
+        socket.emit('voice-restricted', { message: "You can't call the BeautifulSoul untill 10 message" });
+        return;
+      }
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
       if (partner) partner.emit('voice-request', { roomId });

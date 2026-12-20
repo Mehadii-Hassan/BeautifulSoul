@@ -17,6 +17,7 @@
   var typingDebounce = null;
   var typingKeepAlive = null;
   var typingHideTimer = null;
+  var threadMsgCount = 0;
   var nearBottom = true;
   var unreadCount = 0;
   var lastVVHeight = null;
@@ -265,6 +266,7 @@
     }
     reactionCounts = {};
     myEmoji = {};
+    threadMsgCount = 0;
     resetInputHeight();
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = false;
@@ -586,6 +588,7 @@
   function appendBubble(text, mine, id, reply) {
     var area = byId('chatArea');
     if (!area) return;
+    threadMsgCount += 1;
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = true;
     var b = document.createElement('div');
@@ -1025,6 +1028,10 @@
   function onVoiceBtn() {
     if (appState !== 'paired' || !roomId) return;
     if (voicePending || inCall || pc) return;
+    if (threadMsgCount < 10) {
+      toast("You can't call the BeautifulSoul untill 10 message");
+      return;
+    }
     if (typeof RTCPeerConnection === 'undefined') {
       toast('Voice calls are not supported in this browser');
       return;
@@ -1525,6 +1532,9 @@
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       webrtcCleanup();
       toast('Voice call ended');
+    });
+    socket.on('voice-restricted', function (p) {
+      if (p && p.message) toast(p.message);
     });
     socket.on('rtc-signal', handleSignal);
     return true;
