@@ -287,9 +287,6 @@
   function enterPartnerLeftState() {
     var card = document.querySelector('.chat-card');
     if (card) card.classList.add('partner-left');
-    var label = byId('partnerLabel');
-    if (!label) label = document.querySelector('.partner-label');
-    if (label) label.textContent = 'Beautiful Soul left';
     var input = byId('msgInput');
     if (input) input.disabled = true;
     var send = byId('sendBtn');
@@ -1358,6 +1355,25 @@
     emitFind();
   }
 
+  function onGoHome() {
+    if (appState !== 'paired') return;
+    var rid = roomId;
+    if (rid && (inCall || voicePending || pc)) {
+      emitVoiceEnd();
+      webrtcCleanup();
+    }
+    if (rid && socket) socket.emit('skip', { roomId: rid });
+    webrtcCleanup();
+    roomId = null;
+    autoFind = false;
+    resetTypingState();
+    closeReactionPicker();
+    resetReplyTo();
+    exitPartnerLeftState();
+    setState('idle');
+    window.scrollTo(0, 0);
+  }
+
   // == Socket lifecycle ==
   function ensureSocket() {
     if (socket) return true;
@@ -1545,6 +1561,8 @@
     if (cancel) cancel.addEventListener('click', onCancel);
     var next = byId('nextBtn');
     if (next) next.addEventListener('click', onNext);
+    var goHome = byId('goHomeBtn');
+    if (goHome) goHome.addEventListener('click', onGoHome);
     var voice = byId('voiceBtn');
     if (voice) voice.addEventListener('click', onVoiceBtn);
     var accept = byId('acceptBtn');
