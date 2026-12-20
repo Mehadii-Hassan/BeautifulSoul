@@ -272,14 +272,14 @@
     resetUnread();
   }
 
-  function appendSystemNotice() {
+  function appendSystemNotice(text, opts) {
     var area = byId('chatArea');
     if (!area) return;
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = true;
     var row = document.createElement('div');
-    row.className = 'sys-msg';
-    row.textContent = 'BeautifulSoul left the chat';
+    row.className = opts && opts.danger ? 'sys-msg danger' : 'sys-msg';
+    row.textContent = text || 'BeautifulSoul left the chat';
     area.appendChild(row);
     if (nearBottom) scrollToChatBottom(true);
   }
@@ -1463,7 +1463,7 @@
         emitFind();
       } else {
         enterPartnerLeftState();
-        appendSystemNotice();
+        appendSystemNotice('BeautifulSoul left the chat', { danger: true });
       }
     });
     socket.on('banned', function (p) {

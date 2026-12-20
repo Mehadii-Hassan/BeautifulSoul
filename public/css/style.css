@@ -658,6 +658,10 @@ button { font-family: inherit; cursor: pointer; }
   animation: sys-fade 150ms ease both;
 }
 
+.sys-msg.danger {
+  color: var(--danger);
+}
+
 @keyframes sys-fade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1012,14 +1016,10 @@ button { font-family: inherit; cursor: pointer; }
   gap: 8px;
 }
 
-.btn-home {
-  min-height: 44px;
-  padding: 10px 16px;
-}
-
 .chat-head-actions .btn-next { margin-left: auto; }
 
-.btn-next {
+.btn-next,
+.btn-home {
   flex: none;
   max-width: 100%;
   min-height: 44px;
@@ -1031,18 +1031,24 @@ button { font-family: inherit; cursor: pointer; }
   white-space: nowrap;
 }
 
-.btn-next:hover:not(:disabled) { background: var(--btn-next-bg-hover); }
+.btn-next:hover:not(:disabled),
+.btn-home:hover:not(:disabled) { background: var(--btn-next-bg-hover); }
 
-.btn-next:active:not(:disabled) { transform: scale(0.98); }
+.btn-next:active:not(:disabled),
+.btn-home:active:not(:disabled) { transform: scale(0.98); }
 
-.btn-next:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.btn-next:focus-visible,
+.btn-home:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
-.btn-next:disabled {
+.btn-next:disabled,
+.btn-home:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 .btn-next svg { width: 17px; height: 17px; flex: none; }
+
+.btn-home svg { width: 16px; height: 16px; flex: none; }
 
 .chat-input {
   position: relative;
@@ -1604,7 +1610,8 @@ body.chat-shell .stage { padding: var(--sp-4); }
 
   .bubble { max-width: 86%; }
 
-  .btn-next { padding: 10px 14px; }
+  .btn-next,
+  .btn-home { padding: 10px 14px; }
 
   .rules-block { margin-top: var(--sp-6); }
 
