@@ -388,29 +388,40 @@ button { font-family: inherit; cursor: pointer; }
   text-align: center;
 }
 
-.hero > * { animation: hero-in 250ms ease both; }
+.hero > * { animation: hero-in 500ms ease-out both; }
 
 @keyframes hero-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-size: clamp(1.9rem, 5.2vw, 3rem);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.12;
   color: var(--text);
+  max-width: 20ch;
   text-wrap: balance;
 }
 
-.hero-sub {
-  margin: 0;
-  max-width: 46ch;
-  font-size: 1rem;
-  line-height: var(--lh-body);
+.brand-accent {
+  color: var(--accent);
+}
+
+.hero-tagline {
+  margin: var(--sp-3) 0 0;
+  font-size: clamp(0.95rem, 2.4vw, 1.08rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
   color: var(--text-dim);
+  animation-delay: 90ms;
+}
+
+.dot-sep {
+  opacity: 0.55;
 }
 
 .hero-stats {
