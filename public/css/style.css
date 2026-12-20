@@ -993,27 +993,31 @@ button { font-family: inherit; cursor: pointer; }
   width: 100%;
   flex: none;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: var(--sp-2);
 }
 
-.chat-input input {
+.chat-input textarea {
   flex: 1;
   min-width: 0;
   min-height: 46px;
-  padding: 10px 14px;
+  max-height: 120px;
+  padding: 11px 14px;
   font-family: inherit;
   font-size: 15px;
+  line-height: 22px;
   color: var(--text);
   background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: var(--r-btn);
   transition: border-color var(--t-fast) ease;
+  resize: none;
+  overflow-y: auto;
 }
 
-.chat-input input::placeholder { color: var(--muted); }
+.chat-input textarea::placeholder { color: var(--muted); }
 
-.chat-input input:focus { border-color: var(--accent); }
+.chat-input textarea:focus { border-color: var(--accent); }
 
 .new-messages-pill {
   position: absolute;
@@ -1518,7 +1522,7 @@ button { font-family: inherit; cursor: pointer; }
 
   .footer { padding: 12px 16px 14px; }
 
-  .chat-input input { font-size: 16px; }
+  .chat-input textarea { font-size: 16px; }
 
   .bubble { max-width: 86%; }
 

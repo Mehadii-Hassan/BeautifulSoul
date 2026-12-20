@@ -146,16 +146,21 @@ async function main() {
   const tA = await typingA;
   assertCond('3b. typing B->A relayed', tA && tA.roomId === roomId && tA.on === false, JSON.stringify(tA));
 
-  // (2b) msg id: both users receive the same non-empty id
-  const msgEchoAP = waitFor(A, 'msg');
+  // (2b) msg relay is partner-only: B receives the same id A generated, A gets no echo
   const msgEchoBP = waitFor(B, 'msg');
-  A.emit('msg', { roomId, text: 'id check' });
-  const [idMsgA, idMsgB] = await Promise.all([msgEchoAP, msgEchoBP]);
+  let senderEchoSeen = false;
+  const echoHandler = () => { senderEchoSeen = true; };
+  A.on('msg', echoHandler);
+  A.emit('msg', { roomId, text: 'id check', id: 'feedface1234' });
+  const idMsgB = await msgEchoBP;
   assertCond(
-    '2b. both users receive msg payload with same non-empty id',
-    idMsgA && idMsgB && typeof idMsgA.id === 'string' && idMsgA.id.length > 0 && idMsgA.id === idMsgB.id,
-    'A=' + JSON.stringify(idMsgA) + ' B=' + JSON.stringify(idMsgB)
+    '2b. partner receives msg payload with the same id the sender generated',
+    idMsgB && idMsgB.id === 'feedface1234' && idMsgB.text === 'id check' && idMsgB.roomId === roomId,
+    'B=' + JSON.stringify(idMsgB)
   );
+  await sleep(400);
+  A.off('msg', echoHandler);
+  assertCond('2b-e. sender does NOT receive own msg echo within 400ms', !senderEchoSeen, 'seen=' + senderEchoSeen);
 
   const providedP = waitFor(B, 'msg');
   A.emit('msg', { roomId, text: 'provided id', id: 'deadbeef1234' });
@@ -209,11 +214,11 @@ async function main() {
   assertCond('3f. invalid emoji -> no reaction event within 400ms', !invalidSeen, 'seen=' + invalidSeen);
 
   // (2d) replyTo relay: valid kept intact, invalid stripped, long text clamped
-  const replyBaseP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'reply base');
+  const replyBaseP = waitFor(A, 'msg', 3000, (m) => m && m.text === 'reply base');
   B.emit('msg', { roomId, text: 'reply base' });
   const replyBase = await replyBaseP;
   const replyTargetId = replyBase && replyBase.id;
-  assertCond('2d-0. reply base msg carries id', typeof replyTargetId === 'string' && replyTargetId.length > 0, JSON.stringify(replyBase));
+  assertCond('2d-0. reply base msg carries id (relayed to partner A)', typeof replyTargetId === 'string' && replyTargetId.length > 0, JSON.stringify(replyBase));
 
   const replyOkP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'replying to you');
   A.emit('msg', { roomId, text: 'replying to you', replyTo: { id: replyTargetId, text: 'hello quote' } });

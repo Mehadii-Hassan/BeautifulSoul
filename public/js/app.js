@@ -264,6 +264,7 @@
     }
     reactionCounts = {};
     myEmoji = {};
+    resetInputHeight();
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = false;
     nearBottom = true;
@@ -694,6 +695,27 @@
     b.addEventListener('pointercancel', finish);
   }
 
+  function isCoarsePointer() {
+    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+
+  var INPUT_MIN_H = 46;
+  var INPUT_MAX_H = 120;
+
+  function autoGrowInput() {
+    var input = byId('msgInput');
+    if (!input || input.tagName !== 'TEXTAREA') return;
+    input.style.height = 'auto';
+    var h = input.scrollHeight;
+    if (h > 0) input.style.height = Math.min(Math.max(h + 2, INPUT_MIN_H), INPUT_MAX_H) + 'px';
+  }
+
+  function resetInputHeight() {
+    var input = byId('msgInput');
+    if (!input || input.tagName !== 'TEXTAREA') return;
+    input.style.height = '';
+  }
+
   function sendMessage() {
     if (appState !== 'paired' || !roomId) return;
     var input = byId('msgInput');
@@ -705,6 +727,7 @@
       return;
     }
     input.value = '';
+    resetInputHeight();
     stopTypingSend();
     var msgId = newMsgId();
     var replyPayload = null;
@@ -1334,6 +1357,7 @@
       if (label) label.textContent = 'Connected with a Beautiful Soul';
       var input = byId('msgInput');
       if (input) input.value = '';
+      resetInputHeight();
       setState('paired');
     });
     socket.on('msg', function (p) {
@@ -1504,11 +1528,14 @@
       input.maxLength = 1000;
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.keyCode === 13) {
+          if (e.shiftKey) return;
+          if (isCoarsePointer()) return;
           e.preventDefault();
           sendMessage();
         }
       });
       input.addEventListener('input', onInputTyping);
+      input.addEventListener('input', autoGrowInput);
     }
     var replyCancel = byId('replyCancelBtn');
     if (replyCancel) {
