@@ -8,6 +8,9 @@ const { run, bumpStat, upsertSession } = require('./db');
 const MAX_MSG_LEN = 1000;
 const MAX_REPORT_LEN = 300;
 const MAX_SIGNAL_LEN = 32768;
+const MAX_REACT_MSG_ID_LEN = 64;
+const MSG_ID_PATTERN = /^[0-9a-f]{1,64}$/;
+const REACTIONS = new Set(['👍', '❤️', '😂', '😮', '😢', '🙏']);
 
 const REPORT_DEFAULT_REASON = 'Abusive language';
 const REPORT_BAN_SECONDS = 5;
@@ -18,6 +21,7 @@ function createPairNamespace(io) {
   const waitingQueue = [];
   const pairs = new Map();
   const roomOf = new Map();
+  const reactionsByRoom = new Map();
 
   function emitOnline() {
     io.emit('online', { count: io.engine.clientsCount });
@@ -69,6 +73,18 @@ function createPairNamespace(io) {
     } catch (e) {}
   }
 
+  function reactionView(msgReactions, sessionKey) {
+    const reactions = {};
+    let mine = null;
+    if (msgReactions) {
+      for (const [key, emoji] of msgReactions) {
+        reactions[emoji] = (reactions[emoji] || 0) + 1;
+        if (key === sessionKey) mine = emoji;
+      }
+    }
+    return { reactions, mine };
+  }
+
   function closePair(roomId) {
     const pair = pairs.get(roomId);
     if (!pair) return;
@@ -79,6 +95,7 @@ function createPairNamespace(io) {
       if (sock) sock.leave(roomId);
     }
     pairs.delete(roomId);
+    reactionsByRoom.delete(roomId);
     emitOnline();
   }
 
@@ -170,12 +187,58 @@ function createPairNamespace(io) {
         return;
       }
 
+      const id = typeof body.id === 'string' && MSG_ID_PATTERN.test(body.id) ? body.id : crypto.randomBytes(6).toString('hex');
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
       if (partner) {
         bumpStat('total_messages');
         upsertSession(socket.data.sessionKey, { msgDelta: 1 });
-        partner.emit('msg', { roomId, text, at: Date.now() });
+        const msgPayload = { roomId, text, at: Date.now(), id };
+        partner.emit('msg', msgPayload);
+        socket.emit('msg', msgPayload);
+      }
+    });
+
+    socket.on('react', (payload) => {
+      const body = payload || {};
+      const roomId = body.roomId;
+      const msgId = body.msgId;
+      const emoji = body.emoji;
+      if (typeof roomId !== 'string' || typeof msgId !== 'string' || msgId.length < 1 || msgId.length > MAX_REACT_MSG_ID_LEN) return;
+      if (emoji !== null && !REACTIONS.has(emoji)) return;
+      const pair = pairs.get(roomId);
+      if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
+
+      let roomReactions = reactionsByRoom.get(roomId);
+      if (emoji === null) {
+        if (roomReactions) {
+          const msgReactions = roomReactions.get(msgId);
+          if (msgReactions) {
+            msgReactions.delete(socket.data.sessionKey);
+            if (msgReactions.size === 0) roomReactions.delete(msgId);
+            if (roomReactions.size === 0) reactionsByRoom.delete(roomId);
+          }
+        }
+      } else {
+        if (!roomReactions) {
+          roomReactions = new Map();
+          reactionsByRoom.set(roomId, roomReactions);
+        }
+        let msgReactions = roomReactions.get(msgId);
+        if (!msgReactions) {
+          msgReactions = new Map();
+          roomReactions.set(msgId, msgReactions);
+        }
+        msgReactions.set(socket.data.sessionKey, emoji);
+      }
+
+      const current = reactionsByRoom.get(roomId);
+      const msgReactions = current ? current.get(msgId) : null;
+      for (const sid of [pair.a, pair.b]) {
+        const sock = liveSocket(sid);
+        if (!sock) continue;
+        const view = reactionView(msgReactions, sock.data.sessionKey);
+        sock.emit('reaction', { roomId, msgId, reactions: view.reactions, mine: view.mine });
       }
     });
 

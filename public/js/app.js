@@ -33,6 +33,10 @@
   var voiceWaitTimer = null;
   var lastWant = null;
   var pendingFind = null;
+  var REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+  var reactionCounts = {};
+  var myEmoji = {};
+  var openPickerMsgId = null;
 
   // == Helpers ==
   function byId() {
@@ -249,10 +253,13 @@
   function clearChat() {
     var area = byId('chatArea');
     if (!area) return;
-    var bubbles = area.querySelectorAll('.bubble');
-    for (var i = 0; i < bubbles.length; i++) {
-      if (bubbles[i].parentNode) bubbles[i].parentNode.removeChild(bubbles[i]);
+    closeReactionPicker();
+    var stale = area.querySelectorAll('.bubble, .reactions-row');
+    for (var i = 0; i < stale.length; i++) {
+      if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
     }
+    reactionCounts = {};
+    myEmoji = {};
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = false;
     nearBottom = true;
@@ -336,7 +343,139 @@
     });
   }
 
-  function appendBubble(text, mine) {
+  function newMsgId() {
+    var hex = '';
+    var cryptoObj = window.crypto || window.msCrypto;
+    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+      var bytes = new Uint8Array(6);
+      cryptoObj.getRandomValues(bytes);
+      for (var i = 0; i < bytes.length; i++) hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    } else {
+      for (var j = 0; j < 12; j++) hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return hex;
+  }
+
+  function findBubble(msgId) {
+    var area = byId('chatArea');
+    if (!area || typeof msgId !== 'string' || !msgId) return null;
+    var bubbles = area.querySelectorAll('.bubble[data-msg-id]');
+    for (var i = 0; i < bubbles.length; i++) {
+      if (bubbles[i].dataset.msgId === msgId) return bubbles[i];
+    }
+    return null;
+  }
+
+  function closeReactionPicker() {
+    openPickerMsgId = null;
+    var area = byId('chatArea');
+    if (!area) return;
+    var pickers = area.querySelectorAll('.reaction-picker');
+    for (var i = 0; i < pickers.length; i++) {
+      if (pickers[i].parentNode) pickers[i].parentNode.removeChild(pickers[i]);
+    }
+  }
+
+  function sendReaction(msgId, emoji) {
+    if (appState !== 'paired' || !roomId || !socket) return;
+    if (typeof msgId !== 'string' || !msgId) return;
+    if (emoji !== null && REACTION_EMOJIS.indexOf(emoji) === -1) return;
+    socket.emit('react', { roomId: roomId, msgId: msgId, emoji: emoji });
+  }
+
+  function buildPickerRow(msgId) {
+    var row = null;
+    var tpl = byId('reactionPickerTpl');
+    if (tpl && tpl.content && tpl.content.firstElementChild) {
+      row = tpl.content.firstElementChild.cloneNode(true);
+    }
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'reaction-picker';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', 'Pick a reaction');
+      for (var i = 0; i < REACTION_EMOJIS.length; i++) {
+        var opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'reaction-option';
+        opt.setAttribute('data-emoji', REACTION_EMOJIS[i]);
+        opt.textContent = REACTION_EMOJIS[i];
+        opt.setAttribute('aria-label', 'React with ' + REACTION_EMOJIS[i]);
+        row.appendChild(opt);
+      }
+    }
+    var options = row.querySelectorAll('.reaction-option');
+    for (var j = 0; j < options.length; j++) {
+      (function (btn) {
+        var emoji = btn.getAttribute('data-emoji');
+        btn.addEventListener('click', function (e) {
+          if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+          var mine = myEmoji[msgId] || null;
+          closeReactionPicker();
+          sendReaction(msgId, mine === emoji ? null : emoji);
+        });
+      })(options[j]);
+    }
+    return row;
+  }
+
+  function openReactionPicker(msgId, bubble) {
+    closeReactionPicker();
+    if (!msgId || !bubble || !bubble.parentNode) return;
+    var row = buildPickerRow(msgId);
+    if (!row) return;
+    if (bubble.classList.contains('mine')) row.classList.add('under-mine');
+    bubble.parentNode.insertBefore(row, bubble.nextSibling);
+    openPickerMsgId = msgId;
+  }
+
+  function renderReactions(msgId) {
+    var area = byId('chatArea');
+    if (!area || typeof msgId !== 'string' || !msgId) return;
+    var existing = null;
+    var rows = area.querySelectorAll('.reactions-row');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].dataset.msgId === msgId) {
+        existing = rows[i];
+        break;
+      }
+    }
+    var bubble = findBubble(msgId);
+    var counts = reactionCounts[msgId] || {};
+    var any = false;
+    for (var key in counts) {
+      if (counts[key] > 0) {
+        any = true;
+        break;
+      }
+    }
+    if (!bubble || !any) {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    var added = false;
+    if (!existing) {
+      existing = document.createElement('div');
+      existing.className = 'reactions-row' + (bubble.classList.contains('mine') ? ' under-mine' : '');
+      existing.dataset.msgId = msgId;
+      bubble.parentNode.insertBefore(existing, bubble.nextSibling);
+      added = true;
+    }
+    while (existing.firstChild) existing.removeChild(existing.firstChild);
+    var mine = myEmoji[msgId] || null;
+    for (var j = 0; j < REACTION_EMOJIS.length; j++) {
+      var emoji = REACTION_EMOJIS[j];
+      var n = counts[emoji] || 0;
+      if (n < 1) continue;
+      var chip = document.createElement('span');
+      chip.className = 'reaction-chip' + (mine === emoji ? ' own' : '');
+      chip.textContent = emoji + ' ' + n;
+      existing.appendChild(chip);
+    }
+    if (added && nearBottom) pinChatBottom();
+  }
+
+  function appendBubble(text, mine, id) {
     var area = byId('chatArea');
     if (!area) return;
     var empty = byId('chatEmpty');
@@ -344,6 +483,30 @@
     var b = document.createElement('div');
     b.className = 'bubble ' + (mine ? 'mine' : 'theirs');
     b.textContent = text;
+    if (id) {
+      b.dataset.msgId = id;
+      var reactBtn = document.createElement('button');
+      reactBtn.type = 'button';
+      reactBtn.className = 'bubble-react-btn';
+      reactBtn.setAttribute('aria-label', 'Add reaction');
+      reactBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>';
+      reactBtn.addEventListener('click', function (e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        if (openPickerMsgId === id) {
+          closeReactionPicker();
+          return;
+        }
+        openReactionPicker(id, b);
+      });
+      b.appendChild(reactBtn);
+      b.addEventListener('click', function () {
+        if (openPickerMsgId === id) {
+          closeReactionPicker();
+          return;
+        }
+        openReactionPicker(id, b);
+      });
+    }
     area.appendChild(b);
     if (mine) {
       resetUnread();
@@ -370,8 +533,9 @@
     }
     input.value = '';
     stopTypingSend();
-    appendBubble(text, true);
-    if (socket) socket.emit('msg', { roomId: roomId, text: text });
+    var msgId = newMsgId();
+    appendBubble(text, true, msgId);
+    if (socket) socket.emit('msg', { roomId: roomId, text: text, id: msgId });
   }
 
   // == Report ==
@@ -942,6 +1106,7 @@
       webrtcCleanup();
     }
     roomId = null;
+    closeReactionPicker();
     autoFind = true;
     resetTypingState();
     setState('searching');
@@ -994,7 +1159,18 @@
       if (!p || typeof p.text !== 'string') return;
       if (p.roomId && roomId && p.roomId !== roomId) return;
       if (appState !== 'paired' || !roomId) return;
-      appendBubble(String(p.text), false);
+      var msgId = typeof p.id === 'string' && p.id ? p.id : null;
+      if (msgId && findBubble(msgId)) return;
+      appendBubble(String(p.text), false, msgId);
+    });
+    socket.on('reaction', function (p) {
+      if (!p || typeof p.msgId !== 'string' || !p.msgId) return;
+      if (!p.reactions || typeof p.reactions !== 'object') return;
+      if (p.roomId && roomId && p.roomId !== roomId) return;
+      if (appState !== 'paired' || !roomId) return;
+      reactionCounts[p.msgId] = p.reactions;
+      myEmoji[p.msgId] = typeof p.mine === 'string' ? p.mine : null;
+      renderReactions(p.msgId);
     });
     socket.on('typing', function (p) {
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
@@ -1013,6 +1189,7 @@
       if (p && p.roomId && roomId && p.roomId !== roomId) return;
       webrtcCleanup();
       roomId = null;
+      closeReactionPicker();
       resetTypingState();
       var wasAuto = autoFind;
       autoFind = false;
@@ -1164,16 +1341,38 @@
       if (e.key === 'Escape' || e.keyCode === 27) {
         pendingFind = null;
         closeGenderModal();
+        closeReactionPicker();
       }
+    });
+    document.addEventListener('click', function (e) {
+      if (!openPickerMsgId) return;
+      var t = e.target;
+      if (t && typeof t.closest === 'function') {
+        if (t.closest('.reaction-picker') || t.closest('.bubble')) return;
+      }
+      closeReactionPicker();
     });
     typingStripEl();
     remoteAudioEl();
   }
 
   // == Init ==
+  function initReactionEmojis() {
+    var tpl = byId('reactionPickerTpl');
+    if (!tpl || !tpl.content) return;
+    var opts = tpl.content.querySelectorAll('.reaction-option');
+    var list = [];
+    for (var i = 0; i < opts.length; i++) {
+      var em = opts[i].getAttribute('data-emoji');
+      if (em && list.indexOf(em) === -1) list.push(em);
+    }
+    if (list.length) REACTION_EMOJIS = list;
+  }
+
   function init() {
     sessionKey = getSessionKey();
     initTheme();
+    initReactionEmojis();
     bindUI();
     updateSelfGenderUI();
     setupScrollTracking();

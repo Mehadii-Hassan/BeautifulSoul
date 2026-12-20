@@ -592,6 +592,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .bubble {
   animation: bubble-in 180ms ease both;
+  position: relative;
   max-width: 78%;
   padding: 10px 14px;
   border-radius: var(--r-card);
@@ -621,6 +622,114 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes bubble-in {
   from { opacity: 0; transform: translateY(4px) scale(0.98); }
   to { opacity: 1; transform: none; }
+}
+
+/* ---------- Message reactions ---------- */
+
+.bubble-react-btn {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--text-dim);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity var(--t-fast) ease;
+}
+
+.bubble.mine .bubble-react-btn { right: calc(100% + 6px); }
+
+.bubble.theirs .bubble-react-btn { left: calc(100% + 6px); }
+
+.bubble:hover .bubble-react-btn,
+.bubble:focus-within .bubble-react-btn,
+.bubble-react-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bubble-react-btn:hover {
+  background: var(--hover-tint);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .bubble-react-btn { display: none; }
+}
+
+.reaction-picker {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px 2px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-pill);
+  animation: bubble-in 180ms ease both;
+}
+
+.reaction-picker.under-mine { align-self: flex-end; }
+
+.reaction-option {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-btn);
+  cursor: pointer;
+  transition: background var(--t-fast) ease;
+}
+
+.reaction-option:hover { background: var(--hover-tint); }
+
+.reactions-row {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 2px;
+}
+
+.reactions-row.under-mine { align-self: flex-end; }
+
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.reaction-chip.own {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 .typing-strip {
@@ -1292,6 +1401,13 @@ button { font-family: inherit; cursor: pointer; }
   .call-btn.active .call-dot { animation: none !important; }
 
   .bubble { animation: none !important; }
+
+  .reaction-picker { animation: none !important; }
+
+  .reaction-picker,
+  .reaction-option,
+  .reactions-row,
+  .bubble-react-btn { transition: none !important; }
 
   .new-messages-pill,
   .typing-strip { transition: none !important; }

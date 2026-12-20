@@ -86,13 +86,14 @@ async function main() {
     });
   }
 
-  function waitFor(sock, event, timeout = 3000) {
+  function waitFor(sock, event, timeout = 3000, predicate = null) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         sock.off(event, handler);
         reject(new Error('timeout waiting for "' + event + '" on ' + (sock.sessionKeyLabel || 'client')));
       }, timeout);
       const handler = (data) => {
+        if (predicate && !predicate(data)) return;
         clearTimeout(timer);
         sock.off(event, handler);
         resolve(data);
@@ -144,6 +145,68 @@ async function main() {
   B.emit('typing', { roomId, on: false });
   const tA = await typingA;
   assertCond('3b. typing B->A relayed', tA && tA.roomId === roomId && tA.on === false, JSON.stringify(tA));
+
+  // (2b) msg id: both users receive the same non-empty id
+  const msgEchoAP = waitFor(A, 'msg');
+  const msgEchoBP = waitFor(B, 'msg');
+  A.emit('msg', { roomId, text: 'id check' });
+  const [idMsgA, idMsgB] = await Promise.all([msgEchoAP, msgEchoBP]);
+  assertCond(
+    '2b. both users receive msg payload with same non-empty id',
+    idMsgA && idMsgB && typeof idMsgA.id === 'string' && idMsgA.id.length > 0 && idMsgA.id === idMsgB.id,
+    'A=' + JSON.stringify(idMsgA) + ' B=' + JSON.stringify(idMsgB)
+  );
+
+  const providedP = waitFor(B, 'msg');
+  A.emit('msg', { roomId, text: 'provided id', id: 'deadbeef1234' });
+  const providedMsg = await providedP;
+  assertCond(
+    '2c. provided valid msg id relayed as-is',
+    providedMsg && providedMsg.id === 'deadbeef1234' && providedMsg.text === 'provided id',
+    JSON.stringify(providedMsg)
+  );
+
+  // (3c) reactions: react, live counts, own flag, remove, invalid input
+  const reactTargetP = waitFor(A, 'msg', 3000, (m) => m && m.text === 'react to me');
+  B.emit('msg', { roomId, text: 'react to me' });
+  const reactTarget = await reactTargetP;
+  const reactionMsgId = reactTarget && reactTarget.id;
+  assertCond('3c-0. B msg reaches A with id', typeof reactionMsgId === 'string' && reactionMsgId.length > 0, JSON.stringify(reactTarget));
+
+  const react1P = waitFor(B, 'reaction', 3000, (r) => r && r.msgId === reactionMsgId && r.mine === null);
+  A.emit('react', { roomId, msgId: reactionMsgId, emoji: '👍' });
+  const react1 = await react1P;
+  assertCond(
+    '3c. A reacts 👍 -> B sees {"👍":1}, mine null',
+    react1 && react1.roomId === roomId && react1.msgId === reactionMsgId && react1.reactions && react1.reactions['👍'] === 1 && Object.keys(react1.reactions).length === 1 && react1.mine === null,
+    JSON.stringify(react1)
+  );
+
+  const react2P = waitFor(A, 'reaction', 3000, (r) => r && r.msgId === reactionMsgId && r.reactions && r.reactions['👍'] === 2);
+  B.emit('react', { roomId, msgId: reactionMsgId, emoji: '👍' });
+  const react2 = await react2P;
+  assertCond(
+    '3d. B also reacts -> A sees {"👍":2}, mine 👍',
+    react2 && react2.reactions && react2.reactions['👍'] === 2 && Object.keys(react2.reactions).length === 1 && react2.mine === '👍',
+    JSON.stringify(react2)
+  );
+
+  const react3P = waitFor(B, 'reaction', 3000, (r) => r && r.msgId === reactionMsgId && r.reactions && r.reactions['👍'] === 1 && r.mine === '👍');
+  A.emit('react', { roomId, msgId: reactionMsgId, emoji: null });
+  const react3 = await react3P;
+  assertCond(
+    '3e. A removes reaction -> B sees reduced count {"👍":1}, mine 👍',
+    react3 && react3.reactions && react3.reactions['👍'] === 1 && Object.keys(react3.reactions).length === 1 && react3.mine === '👍',
+    JSON.stringify(react3)
+  );
+
+  let invalidSeen = false;
+  const invalidHandler = () => { invalidSeen = true; };
+  B.on('reaction', invalidHandler);
+  A.emit('react', { roomId, msgId: reactionMsgId, emoji: '🤡' });
+  await sleep(400);
+  B.off('reaction', invalidHandler);
+  assertCond('3f. invalid emoji -> no reaction event within 400ms', !invalidSeen, 'seen=' + invalidSeen);
 
   // (4) report: A reports B -> B flat-banned 5 sec, pair closed
   const orderSeen = [];
