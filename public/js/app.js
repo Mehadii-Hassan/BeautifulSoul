@@ -106,6 +106,7 @@
 
   function setState(next) {
     appState = next;
+    document.body.classList.toggle('chat-shell', next === 'paired');
     if (next === 'paired') window.scrollTo(0, 0);
     var reduced = motionReduced();
     var fading = false;

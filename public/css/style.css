@@ -110,6 +110,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+body.chat-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 [hidden] { display: none !important; }
 
 svg { display: block; }
@@ -363,9 +371,10 @@ button { font-family: inherit; cursor: pointer; }
 
 #state-paired {
   flex: 1 1 0%;
-  min-height: 280px;
+  min-height: 0;
   margin-block: 0;
   gap: var(--sp-3);
+  overflow: hidden;
 }
 
 /* ---------- Hero (idle) ---------- */
@@ -559,6 +568,7 @@ button { font-family: inherit; cursor: pointer; }
   width: 100%;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -1507,6 +1517,10 @@ button { font-family: inherit; cursor: pointer; }
   text-align: center;
 }
 
+/* ---------- Paired app shell (hard viewport clamp) ---------- */
+
+body.chat-shell .stage { padding: var(--sp-4); }
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 640px) {
@@ -1520,7 +1534,16 @@ button { font-family: inherit; cursor: pointer; }
 
   .stage { padding: 18px 14px 10px; }
 
-  .footer { padding: 12px 16px 14px; }
+  body.chat-shell .stage { padding: 8px 10px; }
+
+  body.chat-shell .chat-card { padding: 8px; gap: 8px; }
+
+  body.chat-shell .footer { display: none; }
+
+  body.chat-shell .chat-input,
+  body.chat-shell .report-row { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+  .footer { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
 
   .chat-input textarea { font-size: 16px; }
 
