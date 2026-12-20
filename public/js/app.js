@@ -95,6 +95,7 @@
 
   function setState(next) {
     appState = next;
+    if (next === 'paired') window.scrollTo(0, 0);
     var reduced = motionReduced();
     var fading = false;
     for (var key in STATE_IDS) {
@@ -203,6 +204,8 @@
     if (on) {
       strip.hidden = false;
       strip.classList.add('visible');
+      var area = byId('chatArea');
+      if (area && chatNearBottom(area)) pinChatBottom();
     } else {
       strip.hidden = true;
       strip.classList.remove('visible');
@@ -255,6 +258,8 @@
     for (var i = 0; i < bubbles.length; i++) {
       if (bubbles[i].parentNode) bubbles[i].parentNode.removeChild(bubbles[i]);
     }
+    var empty = byId('chatEmpty');
+    if (empty) empty.hidden = false;
   }
 
   function pinChatBottom() {
@@ -275,14 +280,26 @@
     if (input) input.addEventListener('focus', pinChatBottom);
   }
 
+  function chatNearBottom(area) {
+    return area.scrollHeight - area.scrollTop - area.clientHeight <= 120;
+  }
+
   function appendBubble(text, mine) {
     var area = byId('chatArea');
     if (!area) return;
+    var empty = byId('chatEmpty');
+    if (empty) empty.hidden = true;
+    var stick = chatNearBottom(area);
     var b = document.createElement('div');
     b.className = 'bubble ' + (mine ? 'mine' : 'theirs');
     b.textContent = text;
     area.appendChild(b);
-    pinChatBottom();
+    if (!stick) return;
+    if (motionReduced() || typeof area.scrollTo !== 'function') {
+      pinChatBottom();
+      return;
+    }
+    area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
   }
 
   function sendMessage() {
@@ -460,7 +477,7 @@
     b.classList.toggle('active', !!on);
     var label = byId('voiceBtnLabel');
     if (label) label.textContent = on ? VOICE_BTN_ACTIVE_LABEL : VOICE_BTN_LABEL;
-    var name = on ? 'On call' : VOICE_BTN_LABEL;
+    var name = on ? 'Voice call active' : VOICE_BTN_LABEL;
     b.setAttribute('aria-label', name);
     b.setAttribute('title', name);
   }
@@ -908,6 +925,7 @@
       roomId = p.roomId;
       autoFind = false;
       clearChat();
+      pinChatBottom();
       resetTypingState();
       var label = byId('partnerLabel');
       if (!label) label = document.querySelector('.partner-label');
