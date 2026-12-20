@@ -133,47 +133,51 @@
     </section>
 
     <section id="state-paired" class="state" hidden>
-      <div class="chat-area" id="chatArea" role="log" aria-live="polite"></div>
-      <div class="typing-strip" id="typingStrip" hidden>
-        <span class="typing-text">Beautiful Soul is typing</span>
-        <span class="typing-dots"><span></span><span></span><span></span></span>
-      </div>
-      <div class="chat-head chat-bottom">
-        <span class="partner-label" id="partnerLabel">Connected with a Beautiful Soul</span>
-        <button type="button" class="icon-btn" id="voiceBtn" aria-label="Start voice call" title="Start voice call">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
-        </button>
-        <button type="button" class="btn-next" id="nextBtn">Next Beautiful Soul</button>
-      </div>
-      <div class="chat-input">
-        <input id="msgInput" type="text" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="Type a message…" aria-label="Type a message">
-        <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-        </button>
-      </div>
-      <div class="report-row">
-        <a class="link" id="reportLink" href="#">🚩 Report</a>
-        <select id="reportReason" hidden aria-label="Report reason">
-          <option value="">Pick a reason…</option>
-          <option value="abuse">Abusive language</option>
-          <option value="harassment">Harassment</option>
-          <option value="spam">Spam / Ads</option>
-          <option value="other">Other</option>
-        </select>
-      </div>
-      <div class="voice-panel" id="voicePanel">
-        <span class="mic-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
-        </span>
-        <span class="call-timer" id="callTimer">00:00</span>
-        <div class="voice-actions">
-          <button type="button" class="mute-btn" id="muteBtn" aria-label="Mute">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></svg>
-            <span>Mute</span>
+      <div class="chat-card">
+        <div class="chat-head">
+          <span class="partner-label" id="partnerLabel">Connected with a Beautiful Soul</span>
+          <button type="button" class="btn-next" id="nextBtn">Next Beautiful Soul</button>
+        </div>
+        <div class="chat-area" id="chatArea" role="log" aria-live="polite"></div>
+        <div class="typing-strip" id="typingStrip" hidden>
+          <span class="typing-text">Beautiful Soul is typing</span>
+          <span class="typing-dots"><span></span><span></span><span></span></span>
+        </div>
+        <div class="chat-input">
+          <input id="msgInput" type="text" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="Type a message…" aria-label="Type a message">
+          <button type="button" class="call-btn" id="voiceBtn" aria-label="Call BeautifulSoul" title="Call BeautifulSoul">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+            <span class="call-dot" aria-hidden="true"></span>
+            <span class="call-label" id="voiceBtnLabel">Call BeautifulSoul</span>
           </button>
-          <button type="button" class="end-btn" id="endBtn" aria-label="End call" title="End call">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.4 2.1L8 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.4c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z"/></svg>
+          <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
           </button>
+        </div>
+        <div class="voice-panel" id="voicePanel">
+          <span class="mic-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+          </span>
+          <span class="call-timer" id="callTimer">00:00</span>
+          <div class="voice-actions">
+            <button type="button" class="mute-btn" id="muteBtn" aria-label="Mute">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></svg>
+              <span>Mute</span>
+            </button>
+            <button type="button" class="end-btn" id="endBtn" aria-label="End call" title="End call">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.4 2.1L8 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.4c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="report-row">
+          <a class="link" id="reportLink" href="#">🚩 Report</a>
+          <select id="reportReason" hidden aria-label="Report reason">
+            <option value="">Pick a reason…</option>
+            <option value="abuse">Abusive language</option>
+            <option value="harassment">Harassment</option>
+            <option value="spam">Spam / Ads</option>
+            <option value="other">Other</option>
+          </select>
         </div>
       </div>
     </section>

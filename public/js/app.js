@@ -26,6 +26,7 @@
   var callSeconds = 0;
   var callInterval = null;
   var iceGraceTimer = null;
+  var voiceWaitTimer = null;
   var lastWant = null;
   var pendingFind = null;
 
@@ -374,9 +375,38 @@
   }
 
   // == Voice / WebRTC ==
+  var VOICE_INSECURE_MSG = 'Voice calls need a secure (HTTPS) connection.';
+  var VOICE_CALL_FAIL_MSG = 'Call connection failed \u2014 check your network and try again.';
+  var VOICE_NO_REQUEST_MSG = 'Voice call request timed out \u2014 try again.';
+  var VOICE_BTN_LABEL = 'Call BeautifulSoul';
+  var VOICE_BTN_ACTIVE_LABEL = 'On call\u2026';
+
+  function noMicApiError() {
+    var err = new Error('no-mic-api');
+    err.name = 'NotSupportedError';
+    return err;
+  }
+
+  function micErrorToast(err) {
+    var name = err && err.name;
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      toast('Microphone access was blocked. Allow the mic for this site in your browser settings, then try again.');
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      toast('No microphone was found on this device.');
+    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+      toast('Your microphone is being used by another app. Close it and try again.');
+    } else if (name === 'SecurityError' || (window.isSecureContext === false && name === 'NotSupportedError')) {
+      toast(VOICE_INSECURE_MSG);
+    } else if (name === 'NotSupportedError') {
+      toast('Voice calls are not supported in this browser');
+    } else {
+      toast('Microphone error \u2014 please try again.');
+    }
+  }
+
   function getMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return Promise.reject(new Error('no-mic-api'));
+      return Promise.reject(noMicApiError());
     }
     return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   }
@@ -404,10 +434,42 @@
     if (iceGraceTimer) { clearTimeout(iceGraceTimer); iceGraceTimer = null; }
   }
 
+  function clearVoiceWait() {
+    if (voiceWaitTimer) { clearTimeout(voiceWaitTimer); voiceWaitTimer = null; }
+  }
+
+  function startVoiceWait(ms, msg) {
+    clearVoiceWait();
+    voiceWaitTimer = setTimeout(function () {
+      voiceWaitTimer = null;
+      if (!inCall) {
+        toast(msg);
+        emitVoiceEnd();
+        webrtcCleanup();
+      }
+    }, ms);
+  }
+
+  function emitVoiceEnd() {
+    if (socket && roomId) socket.emit('voice-end', { roomId: roomId });
+  }
+
+  function setVoiceBtnActive(on) {
+    var b = byId('voiceBtn');
+    if (!b) return;
+    b.classList.toggle('active', !!on);
+    var label = byId('voiceBtnLabel');
+    if (label) label.textContent = on ? VOICE_BTN_ACTIVE_LABEL : VOICE_BTN_LABEL;
+    var name = on ? 'On call' : VOICE_BTN_LABEL;
+    b.setAttribute('aria-label', name);
+    b.setAttribute('title', name);
+  }
+
   function webrtcCleanup() {
     voicePending = false;
     inCall = false;
     clearIceGrace();
+    clearVoiceWait();
     if (callInterval) { clearInterval(callInterval); callInterval = null; }
     callSeconds = 0;
     if (pc) {
@@ -431,6 +493,7 @@
     if (mute) mute.classList.remove('active');
     var timer = byId('callTimer');
     if (timer) timer.textContent = '00:00';
+    setVoiceBtnActive(false);
     var voice = byId('voiceBtn');
     if (voice) voice.disabled = false;
   }
@@ -456,6 +519,8 @@
     if (modal) modal.classList.remove('visible');
     var panel = byId('voicePanel');
     if (panel) panel.classList.add('visible');
+    clearVoiceWait();
+    setVoiceBtnActive(true);
     inCall = true;
     callSeconds = 0;
     updateCallTimer();
@@ -477,7 +542,7 @@
   }
 
   function onEndCall() {
-    if (socket && roomId) socket.emit('voice-end', { roomId: roomId });
+    emitVoiceEnd();
     webrtcCleanup();
   }
 
@@ -486,6 +551,10 @@
     if (voicePending || inCall || pc) return;
     if (typeof RTCPeerConnection === 'undefined') {
       toast('Voice calls are not supported in this browser');
+      return;
+    }
+    if (window.isSecureContext === false) {
+      toast(VOICE_INSECURE_MSG);
       return;
     }
     var btn = byId('voiceBtn');
@@ -499,9 +568,10 @@
         localStream = stream;
         voicePending = true;
         if (socket) socket.emit('voice-request', { roomId: roomId });
+        startVoiceWait(30000, VOICE_NO_REQUEST_MSG);
       })
-      .catch(function () {
-        toast('Please allow microphone access');
+      .catch(function (err) {
+        micErrorToast(err);
         var b = byId('voiceBtn');
         if (b) b.disabled = false;
       });
@@ -512,17 +582,31 @@
     if (modal) modal.classList.remove('visible');
     if (appState !== 'paired' || !roomId) return;
     if (voicePending || inCall || pc) return;
+    if (typeof RTCPeerConnection === 'undefined') {
+      toast('Voice calls are not supported in this browser');
+      if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
+      return;
+    }
+    if (window.isSecureContext === false) {
+      toast(VOICE_INSECURE_MSG);
+      if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
+      return;
+    }
+    voicePending = true;
     getMic()
       .then(function (stream) {
         if (appState !== 'paired' || !roomId) {
           stopStream(stream);
+          webrtcCleanup();
           return;
         }
         localStream = stream;
         if (socket) socket.emit('voice-accept', { roomId: roomId });
+        startVoiceWait(15000, VOICE_CALL_FAIL_MSG);
       })
-      .catch(function () {
-        toast('Please allow microphone access');
+      .catch(function (err) {
+        micErrorToast(err);
+        webrtcCleanup();
         if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
       });
   }
@@ -536,17 +620,17 @@
   function setupPC() {
     if (pc) return pc;
     if (typeof RTCPeerConnection === 'undefined') return null;
-    remoteReady = false;
-    pendingCandidates = [];
     pc = new RTCPeerConnection({
       iceServers: [
-        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun3.l.google.com:19302'] },
         {
           urls: [
             'turn:openrelay.metered.ca:80',
+            'turn:openrelay.metered.ca:80?transport=tcp',
             'turn:openrelay.metered.ca:443',
+            'turn:openrelay.metered.ca:443?transport=udp',
             'turn:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:80?transport=tcp'
+            'turns:openrelay.metered.ca:443?transport=tcp'
           ],
           username: 'openrelayproject',
           credential: 'openrelayproject'
@@ -571,7 +655,20 @@
         audio.srcObject = stream;
         audio.volume = 1;
         var played = audio.play();
-        if (played && typeof played.catch === 'function') played.catch(function () {});
+        if (played && typeof played.catch === 'function') {
+          played.catch(function () {
+            var retry = function () {
+              document.removeEventListener('click', retry);
+              document.removeEventListener('touchend', retry);
+              if (inCall && audio.srcObject) {
+                var p2 = audio.play();
+                if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+              }
+            };
+            document.addEventListener('click', retry);
+            document.addEventListener('touchend', retry);
+          });
+        }
       }
     };
     pc.onconnectionstatechange = function () {
@@ -586,13 +683,15 @@
             iceGraceTimer = null;
             if (pc && pc.connectionState !== 'connected' && pc.connectionState !== 'closed') {
               toast('Call connection lost');
+              emitVoiceEnd();
               webrtcCleanup();
             }
           }, 6000);
         }
       } else if (st === 'failed') {
         clearIceGrace();
-        toast('Call connection failed');
+        toast(VOICE_CALL_FAIL_MSG);
+        emitVoiceEnd();
         webrtcCleanup();
       }
     };
@@ -612,6 +711,8 @@
     if (!p || typeof p.roomId !== 'string' || p.roomId !== roomId || !p.data) return;
     var d = p.data;
     if (d.type === 'offer') {
+      if (pc && (pc.signalingState !== 'stable' || remoteReady)) return;
+      clearVoiceWait();
       if (!setupPC()) return;
       pc.setRemoteDescription(d)
         .then(function () {
@@ -626,15 +727,25 @@
             }
           });
         })
-        .catch(function () {});
+        .catch(function () {
+          if (!pc) return;
+          toast(VOICE_CALL_FAIL_MSG);
+          emitVoiceEnd();
+          webrtcCleanup();
+        });
     } else if (d.type === 'answer') {
-      if (!pc || remoteReady || pc.signalingState === 'stable') return;
+      if (!pc || remoteReady || pc.signalingState !== 'have-local-offer') return;
       pc.setRemoteDescription(d)
         .then(function () {
           remoteReady = true;
           flushCandidates();
         })
-        .catch(function () {});
+        .catch(function () {
+          if (!pc) return;
+          toast(VOICE_CALL_FAIL_MSG);
+          emitVoiceEnd();
+          webrtcCleanup();
+        });
     } else if (d.type === 'candidate' && d.candidate) {
       if (pc && remoteReady) {
         var added = pc.addIceCandidate(d.candidate);
@@ -754,7 +865,7 @@
     if (!roomId) return;
     var rid = roomId;
     if (inCall || voicePending || pc) {
-      if (socket) socket.emit('voice-end', { roomId: rid });
+      emitVoiceEnd();
       webrtcCleanup();
     }
     roomId = null;
@@ -854,6 +965,11 @@
         if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
         return;
       }
+      if (typeof RTCPeerConnection === 'undefined' || window.isSecureContext === false) {
+        if (socket && roomId) socket.emit('voice-decline', { roomId: roomId });
+        toast(typeof RTCPeerConnection === 'undefined' ? 'Voice calls are not supported in this browser' : VOICE_INSECURE_MSG);
+        return;
+      }
       var modal = byId('callModal');
       if (modal) modal.classList.add('visible');
     });
@@ -861,7 +977,10 @@
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       if (!localStream || !voicePending) return;
       voicePending = false;
+      clearVoiceWait();
       if (!setupPC()) {
+        toast(VOICE_CALL_FAIL_MSG);
+        emitVoiceEnd();
         webrtcCleanup();
         return;
       }
@@ -871,10 +990,13 @@
             if (socket && roomId) {
               socket.emit('rtc-signal', { roomId: roomId, data: { type: 'offer', sdp: offer.sdp } });
             }
+            startVoiceWait(25000, VOICE_CALL_FAIL_MSG);
           });
         })
         .catch(function () {
-          toast('Call could not be started');
+          if (!pc) return;
+          toast(VOICE_CALL_FAIL_MSG);
+          emitVoiceEnd();
           webrtcCleanup();
         });
     });

@@ -317,11 +317,6 @@ button { font-family: inherit; cursor: pointer; }
 
 .icon-btn svg { width: 19px; height: 19px; }
 
-#voiceBtn:disabled {
-  color: var(--muted);
-  cursor: progress;
-}
-
 /* ---------- Stage & state system ---------- */
 
 .stage {
@@ -534,17 +529,28 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- Chat (paired) ---------- */
 
+.chat-card {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--sp-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+
 .chat-area {
   width: 100%;
+  flex: none;
   height: 420px;
-  padding: var(--sp-4);
+  min-height: 0;
+  padding: var(--sp-2) 10px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--chat-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
 }
 
 .bubble {
@@ -618,28 +624,18 @@ button { font-family: inherit; cursor: pointer; }
 
 .chat-head {
   width: 100%;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.chat-head.chat-bottom {
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .partner-label {
-  display: inline-block;
-  max-width: 100%;
-  padding: 8px 14px;
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-dim);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -648,29 +644,34 @@ button { font-family: inherit; cursor: pointer; }
 .btn-next {
   flex: none;
   max-width: 100%;
-  padding: 11px 22px;
-  background: var(--btn-bg);
-  color: #ffffff;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
-.btn-next:hover { background: var(--btn-bg-hover); }
+.btn-next:hover { background: var(--hover-tint); border-color: var(--border-strong); }
 
 .btn-next:active { transform: scale(0.98); }
 
 .chat-input {
   width: 100%;
+  flex: none;
   display: flex;
+  align-items: stretch;
   gap: 8px;
 }
 
 .chat-input input {
   flex: 1;
   min-width: 0;
-  padding: 12px 14px;
+  min-height: 46px;
+  padding: 10px 14px;
   font-family: inherit;
   font-size: 15px;
   color: var(--text);
-  background: var(--card);
+  background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: var(--r-btn);
   transition: border-color var(--t-fast) ease;
@@ -679,6 +680,54 @@ button { font-family: inherit; cursor: pointer; }
 .chat-input input::placeholder { color: var(--muted); }
 
 .chat-input input:focus { border-color: var(--accent); }
+
+.call-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-btn);
+  background: var(--btn-bg);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background var(--t-fast) ease, opacity var(--t-fast) ease, transform var(--t-fast) ease;
+}
+
+.call-btn:hover:not(:disabled) { background: var(--btn-bg-hover); }
+
+.call-btn:active:not(:disabled) { transform: scale(0.98); }
+
+.call-btn:disabled { opacity: 0.5; cursor: progress; }
+
+.call-btn svg { width: 17px; height: 17px; flex: none; }
+
+.call-dot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  flex: none;
+}
+
+.call-btn.active { background: var(--btn-bg-hover); }
+
+.call-btn.active .call-dot {
+  display: inline-block;
+  animation: call-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes call-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
 
 .send-btn {
   flex: none;
@@ -704,21 +753,29 @@ button { font-family: inherit; cursor: pointer; }
 
 .report-row {
   width: 100%;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
-.report-row .link { font-size: 13px; }
+.report-row .link {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.report-row .link:hover { color: var(--accent); }
 
 .report-row select {
+  max-width: 100%;
   padding: 7px 10px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text);
-  background: var(--card);
+  background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: var(--r-btn);
 }
@@ -727,33 +784,36 @@ button { font-family: inherit; cursor: pointer; }
 
 .voice-panel {
   width: 100%;
+  flex: none;
   display: none;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 24px 18px;
-  background: var(--card);
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--card-2);
   border: 1px solid var(--border);
-  border-radius: var(--r-card);
+  border-radius: var(--r-btn);
 }
 
 .voice-panel.visible { display: flex; }
 
 .mic-icon {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.mic-icon svg { width: 24px; height: 24px; }
+.mic-icon svg { width: 17px; height: 17px; }
 
 .call-timer {
-  font-size: 22px;
+  flex: none;
+  margin-left: auto;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -761,16 +821,19 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .voice-actions {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
 }
 
 .mute-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  padding: 10px 16px;
+  min-height: 44px;
+  padding: 8px 14px;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-dim);
@@ -794,11 +857,12 @@ button { font-family: inherit; cursor: pointer; }
 .mute-btn svg { width: 17px; height: 17px; }
 
 .end-btn {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: var(--danger-btn);
@@ -1108,11 +1172,17 @@ button { font-family: inherit; cursor: pointer; }
     min-height: 0;
   }
 
+  .chat-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 10px;
+  }
+
   .chat-area {
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
-    padding: 12px;
+    padding: 8px 10px;
     overscroll-behavior: contain;
   }
 
@@ -1120,9 +1190,9 @@ button { font-family: inherit; cursor: pointer; }
 
   .bubble { max-width: 86%; }
 
-  .partner-label { font-size: 12.5px; padding: 7px 12px; }
+  .partner-label { font-size: 12.5px; }
 
-  .btn-next { padding: 10px 16px; }
+  .btn-next { padding: 8px 14px; }
 
   .rules-block { margin-top: var(--sp-6); }
 
@@ -1139,10 +1209,21 @@ button { font-family: inherit; cursor: pointer; }
   .hero-cta { gap: 10px; }
 }
 
+@media (max-width: 420px) {
+  .call-label { display: none; }
+  .mute-btn { padding: 8px 10px; }
+}
+
 @media (min-width: 900px) {
   #state-paired {
     flex: 1;
     margin-block: 0;
+    min-height: 0;
+  }
+
+  .chat-card {
+    flex: 1;
+    min-height: 0;
   }
 
   .chat-area {
@@ -1166,4 +1247,6 @@ button { font-family: inherit; cursor: pointer; }
   .hero > * { animation: none !important; }
 
   .state { transition: none !important; }
+
+  .call-btn.active .call-dot { animation: none !important; }
 }
