@@ -37,6 +37,9 @@
   var reactionCounts = {};
   var myEmoji = {};
   var openPickerMsgId = null;
+  var replyTo = null;
+  var replyDragPid = null;
+  var swipeGuard = 0;
 
   // == Helpers ==
   function byId() {
@@ -254,6 +257,7 @@
     var area = byId('chatArea');
     if (!area) return;
     closeReactionPicker();
+    resetReplyTo();
     var stale = area.querySelectorAll('.bubble, .reactions-row');
     for (var i = 0; i < stale.length; i++) {
       if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
@@ -376,6 +380,74 @@
     }
   }
 
+  function snippetOf(value, max, ellipsis) {
+    var v = typeof value === 'string' ? value : '';
+    if (v.length <= max) return v;
+    return v.slice(0, max) + (ellipsis ? '\u2026' : '');
+  }
+
+  function resetReplyTo() {
+    replyTo = null;
+    var bar = byId('replyBar');
+    if (bar) bar.hidden = true;
+  }
+
+  function openReply(id, text, mine) {
+    if (appState !== 'paired' || !roomId) return;
+    if (typeof id !== 'string' || !id) return;
+    closeReactionPicker();
+    replyTo = { id: id, text: typeof text === 'string' ? text : '', mine: !!mine };
+    var bar = byId('replyBar');
+    if (bar) {
+      var authorEl = byId('replyAuthor');
+      var snipEl = byId('replySnippet');
+      if (authorEl) authorEl.textContent = 'Replying to ' + (mine ? 'You' : 'Beautiful Soul') + ': ';
+      if (snipEl) snipEl.textContent = snippetOf(text, 80, true);
+      bar.hidden = false;
+    }
+    var input = byId('msgInput');
+    if (input) input.focus();
+  }
+
+  function openReplyForBubble(b) {
+    if (!b) return;
+    var id = b.getAttribute('data-msg-id');
+    if (!id) return;
+    var t = b.getAttribute('data-text');
+    openReply(id, t === null ? b.textContent : t, b.classList.contains('mine'));
+  }
+
+  function jumpToOriginal(msgId) {
+    if (typeof msgId !== 'string' || !msgId) return;
+    var b = findBubble(msgId);
+    if (!b) return;
+    b.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' });
+    if (motionReduced()) return;
+    b.classList.add('highlight');
+    setTimeout(function () { b.classList.remove('highlight'); }, 1200);
+  }
+
+  function buildQuote(reply) {
+    var q = document.createElement('button');
+    q.type = 'button';
+    q.className = 'bubble-quote';
+    q.setAttribute('aria-label', 'Jump to original message');
+    var orig = findBubble(reply.id);
+    var author = document.createElement('span');
+    author.className = 'quote-author';
+    author.textContent = orig ? (orig.classList.contains('mine') ? 'You' : 'Beautiful Soul') : 'Message';
+    var body = document.createElement('span');
+    body.className = 'quote-text';
+    body.textContent = snippetOf(reply.text, 200, false);
+    q.appendChild(author);
+    q.appendChild(body);
+    q.addEventListener('click', function (e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      jumpToOriginal(reply.id);
+    });
+    return q;
+  }
+
   function sendReaction(msgId, emoji) {
     if (appState !== 'paired' || !roomId || !socket) return;
     if (typeof msgId !== 'string' || !msgId) return;
@@ -475,7 +547,7 @@
     if (added && nearBottom) pinChatBottom();
   }
 
-  function appendBubble(text, mine, id) {
+  function appendBubble(text, mine, id, reply) {
     var area = byId('chatArea');
     if (!area) return;
     var empty = byId('chatEmpty');
@@ -483,8 +555,12 @@
     var b = document.createElement('div');
     b.className = 'bubble ' + (mine ? 'mine' : 'theirs');
     b.textContent = text;
+    if (reply && typeof reply === 'object' && typeof reply.id === 'string' && reply.id) {
+      b.appendChild(buildQuote(reply));
+    }
     if (id) {
       b.dataset.msgId = id;
+      b.dataset.text = text;
       var reactBtn = document.createElement('button');
       reactBtn.type = 'button';
       reactBtn.className = 'bubble-react-btn';
@@ -499,13 +575,28 @@
         openReactionPicker(id, b);
       });
       b.appendChild(reactBtn);
+      var replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.className = 'bubble-reply-btn';
+      replyBtn.setAttribute('aria-label', 'Reply');
+      replyBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>';
+      replyBtn.addEventListener('click', function (e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        openReplyForBubble(b);
+      });
+      b.appendChild(replyBtn);
       b.addEventListener('click', function () {
+        if (swipeGuard > 0) {
+          swipeGuard -= 1;
+          return;
+        }
         if (openPickerMsgId === id) {
           closeReactionPicker();
           return;
         }
         openReactionPicker(id, b);
       });
+      setupBubbleSwipe(b);
     }
     area.appendChild(b);
     if (mine) {
@@ -521,6 +612,88 @@
     }
   }
 
+  function setupBubbleSwipe(b) {
+    var startX = 0;
+    var startY = 0;
+    var dx = 0;
+    var dy = 0;
+    var pid = null;
+    var armed = false;
+    var dragging = false;
+
+    function release() {
+      armed = false;
+      dragging = false;
+      pid = null;
+      replyDragPid = null;
+      b.classList.remove('swiping');
+      b.classList.remove('drag-left');
+      b.classList.remove('drag-right');
+    }
+
+    function springBack() {
+      b.classList.add('swipe-back');
+      b.style.transform = '';
+      setTimeout(function () { b.classList.remove('swipe-back'); }, 180);
+    }
+
+    b.addEventListener('pointerdown', function (e) {
+      if (replyDragPid !== null) return;
+      if (e.pointerType === 'mouse') return;
+      if (typeof e.button === 'number' && e.button !== 0) return;
+      replyDragPid = e.pointerId;
+      pid = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      dy = 0;
+      armed = true;
+      dragging = false;
+    });
+
+    b.addEventListener('pointermove', function (e) {
+      if (!armed || e.pointerId !== pid) return;
+      dx = e.clientX - startX;
+      dy = e.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+          dragging = true;
+          b.classList.add('swiping');
+          try { if (b.setPointerCapture) b.setPointerCapture(pid); } catch (err) { /* ignore */ }
+        } else if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) {
+          armed = false;
+          pid = null;
+          replyDragPid = null;
+          return;
+        }
+      }
+      if (dragging) {
+        var shift = dx > 0 ? Math.min(dx, 24) : Math.max(dx, -24);
+        b.style.transform = 'translateX(' + shift + 'px)';
+        b.classList.toggle('drag-left', shift < 0);
+        b.classList.toggle('drag-right', shift > 0);
+      }
+    });
+
+    function finish(e) {
+      if (!armed) return;
+      if (e && typeof e.pointerId === 'number' && pid !== null && e.pointerId !== pid) return;
+      var wasDragging = dragging;
+      var trigger = dragging && Math.abs(dx) >= 56 && Math.abs(dx) > 1.5 * Math.abs(dy);
+      release();
+      b.style.transform = '';
+      if (wasDragging) {
+        springBack();
+        swipeGuard = 2;
+        setTimeout(function () { swipeGuard = 0; }, 400);
+      }
+      if (trigger) openReplyForBubble(b);
+    }
+
+    b.addEventListener('pointerup', finish);
+    b.addEventListener('pointercancel', finish);
+  }
+
   function sendMessage() {
     if (appState !== 'paired' || !roomId) return;
     var input = byId('msgInput');
@@ -534,8 +707,15 @@
     input.value = '';
     stopTypingSend();
     var msgId = newMsgId();
-    appendBubble(text, true, msgId);
-    if (socket) socket.emit('msg', { roomId: roomId, text: text, id: msgId });
+    var replyPayload = null;
+    if (replyTo && typeof replyTo.id === 'string' && replyTo.id) {
+      replyPayload = { id: replyTo.id, text: snippetOf(replyTo.text, 200, false) };
+    }
+    appendBubble(text, true, msgId, replyPayload);
+    var outPayload = { roomId: roomId, text: text, id: msgId };
+    if (replyPayload) outPayload.replyTo = replyPayload;
+    if (socket) socket.emit('msg', outPayload);
+    resetReplyTo();
   }
 
   // == Report ==
@@ -1107,6 +1287,7 @@
     }
     roomId = null;
     closeReactionPicker();
+    resetReplyTo();
     autoFind = true;
     resetTypingState();
     setState('searching');
@@ -1161,7 +1342,11 @@
       if (appState !== 'paired' || !roomId) return;
       var msgId = typeof p.id === 'string' && p.id ? p.id : null;
       if (msgId && findBubble(msgId)) return;
-      appendBubble(String(p.text), false, msgId);
+      var reply = null;
+      if (p.replyTo && typeof p.replyTo === 'object' && typeof p.replyTo.id === 'string' && p.replyTo.id) {
+        reply = { id: p.replyTo.id, text: typeof p.replyTo.text === 'string' ? p.replyTo.text : '' };
+      }
+      appendBubble(String(p.text), false, msgId, reply);
     });
     socket.on('reaction', function (p) {
       if (!p || typeof p.msgId !== 'string' || !p.msgId) return;
@@ -1190,6 +1375,7 @@
       webrtcCleanup();
       roomId = null;
       closeReactionPicker();
+      resetReplyTo();
       resetTypingState();
       var wasAuto = autoFind;
       autoFind = false;
@@ -1324,6 +1510,16 @@
       });
       input.addEventListener('input', onInputTyping);
     }
+    var replyCancel = byId('replyCancelBtn');
+    if (replyCancel) {
+      replyCancel.addEventListener('click', function (e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        closeReactionPicker();
+        resetReplyTo();
+        var inp = byId('msgInput');
+        if (inp) inp.focus();
+      });
+    }
     var reportLink = byId('reportLink');
     var reportReason = byId('reportReason');
     if (reportLink && reportReason) {
@@ -1345,12 +1541,15 @@
       }
     });
     document.addEventListener('click', function (e) {
-      if (!openPickerMsgId) return;
-      var t = e.target;
-      if (t && typeof t.closest === 'function') {
-        if (t.closest('.reaction-picker') || t.closest('.bubble')) return;
+      if (swipeGuard > 0) {
+        swipeGuard -= 1;
+        return;
       }
-      closeReactionPicker();
+      var t = e.target;
+      var insideBubbleOrPicker = t && typeof t.closest === 'function' && (t.closest('.reaction-picker') || t.closest('.bubble'));
+      if (openPickerMsgId && !insideBubbleOrPicker) closeReactionPicker();
+      var inComposer = t && typeof t.closest === 'function' && (t.closest('#replyBar') || t.closest('.chat-input'));
+      if (replyTo && !inComposer) resetReplyTo();
     });
     typingStripEl();
     remoteAudioEl();

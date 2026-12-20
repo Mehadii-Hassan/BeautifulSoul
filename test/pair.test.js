@@ -208,6 +208,40 @@ async function main() {
   B.off('reaction', invalidHandler);
   assertCond('3f. invalid emoji -> no reaction event within 400ms', !invalidSeen, 'seen=' + invalidSeen);
 
+  // (2d) replyTo relay: valid kept intact, invalid stripped, long text clamped
+  const replyBaseP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'reply base');
+  B.emit('msg', { roomId, text: 'reply base' });
+  const replyBase = await replyBaseP;
+  const replyTargetId = replyBase && replyBase.id;
+  assertCond('2d-0. reply base msg carries id', typeof replyTargetId === 'string' && replyTargetId.length > 0, JSON.stringify(replyBase));
+
+  const replyOkP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'replying to you');
+  A.emit('msg', { roomId, text: 'replying to you', replyTo: { id: replyTargetId, text: 'hello quote' } });
+  const replyOk = await replyOkP;
+  assertCond(
+    '2d. valid replyTo relayed intact {id, text}',
+    replyOk && replyOk.replyTo && replyOk.replyTo.id === replyTargetId && replyOk.replyTo.text === 'hello quote',
+    JSON.stringify(replyOk)
+  );
+
+  const replyBadP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'bad reply');
+  A.emit('msg', { roomId, text: 'bad reply', replyTo: { id: 123, text: 'x' } });
+  const replyBad = await replyBadP;
+  assertCond(
+    '2e. invalid replyTo stripped from relayed payload',
+    replyBad && replyBad.replyTo === undefined,
+    JSON.stringify(replyBad)
+  );
+
+  const replyLongP = waitFor(B, 'msg', 3000, (m) => m && m.text === 'long reply');
+  A.emit('msg', { roomId, text: 'long reply', replyTo: { id: replyTargetId, text: 'a'.repeat(300) } });
+  const replyLong = await replyLongP;
+  assertCond(
+    '2f. replyTo text clamped to 200 chars',
+    replyLong && replyLong.replyTo && typeof replyLong.replyTo.text === 'string' && replyLong.replyTo.text.length === 200,
+    'len=' + (replyLong && replyLong.replyTo ? replyLong.replyTo.text.length : 'none')
+  );
+
   // (4) report: A reports B -> B flat-banned 5 sec, pair closed
   const orderSeen = [];
   const ordBanned = () => orderSeen.push('banned');

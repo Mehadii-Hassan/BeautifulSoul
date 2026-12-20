@@ -145,6 +145,12 @@
           <span class="typing-text">Beautiful Soul is typing</span>
           <span class="typing-dots"><span></span><span></span><span></span></span>
         </div>
+        <div class="reply-bar" id="replyBar" hidden>
+          <span class="reply-preview"><span class="reply-author" id="replyAuthor"></span><span class="reply-snippet" id="replySnippet"></span></span>
+          <button type="button" class="reply-cancel" id="replyCancelBtn" aria-label="Cancel reply">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
         <div class="chat-input">
           <button type="button" class="new-messages-pill" id="newMessagesPill" aria-live="polite"></button>
           <input id="msgInput" type="text" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="Type a message…" aria-label="Type a message">

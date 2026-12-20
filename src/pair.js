@@ -8,6 +8,7 @@ const { run, bumpStat, upsertSession } = require('./db');
 const MAX_MSG_LEN = 1000;
 const MAX_REPORT_LEN = 300;
 const MAX_SIGNAL_LEN = 32768;
+const MAX_REPLY_TEXT_LEN = 200;
 const MAX_REACT_MSG_ID_LEN = 64;
 const MSG_ID_PATTERN = /^[0-9a-f]{1,64}$/;
 const REACTIONS = new Set(['👍', '❤️', '😂', '😮', '😢', '🙏']);
@@ -188,12 +189,20 @@ function createPairNamespace(io) {
       }
 
       const id = typeof body.id === 'string' && MSG_ID_PATTERN.test(body.id) ? body.id : crypto.randomBytes(6).toString('hex');
+      let replyTo = null;
+      if (body.replyTo !== null && typeof body.replyTo === 'object' && !Array.isArray(body.replyTo)) {
+        const rt = body.replyTo;
+        if (typeof rt.id === 'string' && rt.id.length >= 1 && rt.id.length <= MAX_REACT_MSG_ID_LEN && typeof rt.text === 'string') {
+          replyTo = { id: rt.id, text: rt.text.slice(0, MAX_REPLY_TEXT_LEN) };
+        }
+      }
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
       if (partner) {
         bumpStat('total_messages');
         upsertSession(socket.data.sessionKey, { msgDelta: 1 });
         const msgPayload = { roomId, text, at: Date.now(), id };
+        if (replyTo) msgPayload.replyTo = replyTo;
         partner.emit('msg', msgPayload);
         socket.emit('msg', msgPayload);
       }
