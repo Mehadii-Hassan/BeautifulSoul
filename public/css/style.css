@@ -634,6 +634,23 @@ button { font-family: inherit; cursor: pointer; }
   to { opacity: 1; transform: none; }
 }
 
+.sys-msg {
+  align-self: center;
+  max-width: 100%;
+  padding: 2px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: break-word;
+  color: var(--muted);
+  animation: sys-fade 150ms ease both;
+}
+
+@keyframes sys-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* ---------- Message reactions ---------- */
 
 .bubble-react-btn {
@@ -1029,6 +1046,11 @@ button { font-family: inherit; cursor: pointer; }
 
 .chat-input textarea:focus { border-color: var(--accent); }
 
+.chat-input textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .new-messages-pill {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -1164,6 +1186,15 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--card-2);
   border: 1px solid var(--border);
   border-radius: var(--r-btn);
+}
+
+/* ---------- Partner left ---------- */
+
+.chat-card.partner-left .chat-input,
+.chat-card.partner-left .report-row,
+.chat-card.partner-left .voice-panel {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 /* ---------- Voice panel ---------- */
@@ -1600,4 +1631,6 @@ body.chat-shell .stage { padding: var(--sp-4); }
 
   .new-messages-pill,
   .typing-strip { transition: none !important; }
+
+  .sys-msg { animation: none !important; }
 }

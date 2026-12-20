@@ -259,7 +259,7 @@
     if (!area) return;
     closeReactionPicker();
     resetReplyTo();
-    var stale = area.querySelectorAll('.bubble, .reactions-row');
+    var stale = area.querySelectorAll('.bubble, .reactions-row, .sys-msg');
     for (var i = 0; i < stale.length; i++) {
       if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
     }
@@ -270,6 +270,43 @@
     if (empty) empty.hidden = false;
     nearBottom = true;
     resetUnread();
+  }
+
+  function appendSystemNotice() {
+    var area = byId('chatArea');
+    if (!area) return;
+    var empty = byId('chatEmpty');
+    if (empty) empty.hidden = true;
+    var row = document.createElement('div');
+    row.className = 'sys-msg';
+    row.textContent = 'BeautifulSoul left the chat';
+    area.appendChild(row);
+    if (nearBottom) scrollToChatBottom(true);
+  }
+
+  function enterPartnerLeftState() {
+    var card = document.querySelector('.chat-card');
+    if (card) card.classList.add('partner-left');
+    var label = byId('partnerLabel');
+    if (!label) label = document.querySelector('.partner-label');
+    if (label) label.textContent = 'Beautiful Soul left';
+    var input = byId('msgInput');
+    if (input) input.disabled = true;
+    var send = byId('sendBtn');
+    if (send) send.disabled = true;
+    var voice = byId('voiceBtn');
+    if (voice) voice.disabled = true;
+  }
+
+  function exitPartnerLeftState() {
+    var card = document.querySelector('.chat-card');
+    if (card) card.classList.remove('partner-left');
+    var input = byId('msgInput');
+    if (input) input.disabled = false;
+    var send = byId('sendBtn');
+    if (send) send.disabled = false;
+    var voice = byId('voiceBtn');
+    if (voice) voice.disabled = false;
   }
 
   var NEAR_BOTTOM_PX = 80;
@@ -1303,20 +1340,20 @@
   }
 
   function onNext() {
-    if (!roomId) return;
     var rid = roomId;
-    if (inCall || voicePending || pc) {
+    if (rid && (inCall || voicePending || pc)) {
       emitVoiceEnd();
       webrtcCleanup();
     }
     roomId = null;
+    exitPartnerLeftState();
     closeReactionPicker();
     resetReplyTo();
     autoFind = true;
     resetTypingState();
     setState('searching');
     if (!socket) return;
-    socket.emit('skip', { roomId: rid });
+    if (rid) socket.emit('skip', { roomId: rid });
     emitFind();
   }
 
@@ -1408,8 +1445,8 @@
         setState('searching');
         emitFind();
       } else {
-        setState('idle');
-        toast('Beautiful Soul left');
+        enterPartnerLeftState();
+        appendSystemNotice();
       }
     });
     socket.on('banned', function (p) {
