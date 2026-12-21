@@ -440,7 +440,7 @@ button { font-family: inherit; cursor: pointer; }
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  margin-top: 0;
+  margin: 0 0 var(--sp-6);
 }
 
 .hero-cta {
@@ -449,7 +449,7 @@ button { font-family: inherit; cursor: pointer; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 0;
+  margin: 0;
 }
 
 .self-gender {
@@ -506,8 +506,8 @@ button { font-family: inherit; cursor: pointer; }
 
 .rules-block {
   width: 100%;
-  margin-top: var(--sp-5);
-  margin-bottom: var(--sp-8);
+  max-width: 760px;
+  margin: 0 auto var(--sp-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1622,6 +1622,7 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- Paired app shell (hard viewport clamp) ---------- */
 
 body.chat-shell .stage { padding: var(--sp-4); }
+body.chat-shell .rules-block { display: none; }
 
 /* ---------- Responsive ---------- */
 
@@ -1654,7 +1655,6 @@ body.chat-shell .stage { padding: var(--sp-4); }
   .btn-next,
   .btn-home { padding: 10px 14px; }
 
-  .rules-block { margin-top: var(--sp-5); }
 
   .ban-timer { font-size: 42px; }
 }
