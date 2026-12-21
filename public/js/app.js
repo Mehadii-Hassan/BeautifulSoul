@@ -199,7 +199,7 @@
       strip.className = 'typing-strip';
       var txt = document.createElement('span');
       txt.className = 'typing-text';
-      txt.textContent = 'Beautiful Soul is typing';
+      txt.textContent = 'BeautifulSoul is typing';
       var dots = document.createElement('span');
       dots.className = 'typing-dots';
       for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
@@ -439,7 +439,7 @@
     if (bar) {
       var authorEl = byId('replyAuthor');
       var snipEl = byId('replySnippet');
-      if (authorEl) authorEl.textContent = 'Replying to ' + (mine ? 'You' : 'Beautiful Soul') + ': ';
+      if (authorEl) authorEl.textContent = 'Replying to ' + (mine ? 'You' : 'BeautifulSoul') + ': ';
       if (snipEl) snipEl.textContent = snippetOf(text, 80, true);
       bar.hidden = false;
     }
@@ -473,7 +473,7 @@
     var orig = findBubble(reply.id);
     var author = document.createElement('span');
     author.className = 'quote-author';
-    author.textContent = orig ? (orig.classList.contains('mine') ? 'You' : 'Beautiful Soul') : 'Message';
+    author.textContent = orig ? (orig.classList.contains('mine') ? 'You' : 'BeautifulSoul') : 'Message';
     var body = document.createElement('span');
     body.className = 'quote-text';
     body.textContent = snippetOf(reply.text, 200, false);
@@ -1437,7 +1437,7 @@
       resetTypingState();
       var label = byId('partnerLabel');
       if (!label) label = document.querySelector('.partner-label');
-      if (label) label.textContent = 'Connected with a Beautiful Soul';
+      if (label) label.textContent = 'Connected with a BeautifulSoul';
       var input = byId('msgInput');
       if (input) input.value = '';
       resetInputHeight();
