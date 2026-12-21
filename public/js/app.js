@@ -1481,6 +1481,11 @@
       setState('idle');
       showBan(p);
     });
+    socket.on('msg-blocked', function (p) {
+      var notice = p && typeof p.notice === 'string' ? p.notice : '';
+      if (!notice) return;
+      appendSystemNotice(notice, { danger: true });
+    });
     socket.on('voice-request', function (p) {
       if (!p || (p.roomId && roomId && p.roomId !== roomId)) return;
       if (appState !== 'paired' || !roomId) return;

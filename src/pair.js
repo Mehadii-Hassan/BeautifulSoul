@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const moderation = require('./moderation');
 const bans = require('./bans');
-const { run, bumpStat, upsertSession } = require('./db');
+const { run, get, bumpStat, upsertSession } = require('./db');
 
 const MAX_MSG_LEN = 1000;
 const MAX_REPORT_LEN = 300;
@@ -17,6 +17,31 @@ const REPORT_DEFAULT_REASON = 'Abusive language';
 const REPORT_BAN_SECONDS = 5;
 const REPORT_BAN_NOTICE = 'Someone reported you — you are blocked for 5 seconds';
 const REPORT_ACK_NOTICE = 'Report submitted — saved for review';
+
+// Abuse strikes reuse the bans table count column for key s:<sessionKey>.
+// 1st offense: count=1, until unchanged/0 (NOT banned). 2nd+: flat 1h ban
+// mirrored onto the ip key like bans.applyFlat.
+function recordAbuseStrike(sessionKey, ip) {
+  const now = Date.now();
+  const key = 's:' + sessionKey;
+  const existing = get('SELECT count FROM bans WHERE key = ?', [key]);
+  const prev = existing && Number.isFinite(Number(existing.count)) ? Number(existing.count) : 0;
+  const count = prev + 1;
+  if (count === 1) {
+    if (existing) {
+      run('UPDATE bans SET count = ?, updated_at = ? WHERE key = ?', [count, now, key]);
+    } else {
+      run('INSERT INTO bans (key, until, count, updated_at) VALUES (?, 0, ?, ?)', [key, count, now]);
+    }
+    return { count, banned: false, until: 0 };
+  }
+  const until = now + moderation.ABUSE_BAN_MINUTES * 60 * 1000;
+  const upsert =
+    'INSERT INTO bans (key, until, count, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET until = excluded.until, count = excluded.count, updated_at = excluded.updated_at';
+  run(upsert, [key, until, count, now]);
+  run(upsert, ['ip:' + ip, until, 0, now]);
+  return { count, banned: true, until };
+}
 
 function createPairNamespace(io) {
   const waitingQueue = [];
@@ -169,22 +194,51 @@ function createPairNamespace(io) {
       const roomId = body.roomId;
       const text = body.text;
       if (typeof roomId !== 'string' || typeof text !== 'string' || text.length < 1 || text.length > MAX_MSG_LEN) return;
+      const { sessionKey, ip } = socket.data;
+
+      // Ban-active check first: while banned, block ALL send attempts.
+      const activeBan = bans.check({ sessionKey, ip });
+      if (activeBan.banned) {
+        socket.emit('banned', {
+          until: activeBan.until,
+          notice: moderation.NOTICE_BAN_ACTIVE,
+        });
+        return;
+      }
+
       const pair = pairs.get(roomId);
       if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
 
+      // Then abuse -> contact -> marketing -> relay. First match wins.
+
       const check = moderation.checkAbuse(text);
       if (check.abuse) {
-        const { sessionKey, ip } = socket.data;
-        const { minutes, until } = bans.apply(sessionKey, ip);
-        socket.emit('banned', {
-          until,
-          minutes,
-          notice: `You are blocked for ${minutes} minutes due to abusive language. Penalties increase with each offense.`,
-        });
-        const partnerId = pair.a === socket.id ? pair.b : pair.a;
-        const partner = liveSocket(partnerId);
-        if (partner) partner.emit('partner-left', { roomId });
-        closePair(roomId);
+        const strike = recordAbuseStrike(sessionKey, ip);
+        if (strike.banned) {
+          socket.emit('banned', {
+            until: strike.until,
+            minutes: moderation.ABUSE_BAN_MINUTES,
+            notice: moderation.NOTICE_ABUSE_BAN,
+          });
+          const partnerId = pair.a === socket.id ? pair.b : pair.a;
+          const partner = liveSocket(partnerId);
+          if (partner) partner.emit('partner-left', { roomId });
+          closePair(roomId);
+        } else {
+          socket.emit('msg-blocked', { notice: moderation.NOTICE_ABUSE_WARN });
+        }
+        return;
+      }
+
+      const contact = moderation.checkContact(text);
+      if (contact.contact) {
+        socket.emit('msg-blocked', { notice: moderation.NOTICE_CONTACT });
+        return;
+      }
+
+      const marketing = moderation.checkMarketing(text);
+      if (marketing.marketing) {
+        socket.emit('msg-blocked', { notice: moderation.NOTICE_MARKETING });
         return;
       }
 

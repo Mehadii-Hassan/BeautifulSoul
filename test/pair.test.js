@@ -391,7 +391,8 @@ async function main() {
   const left4 = await left4P;
   assertCond('8f. A skip closes gated pair', left4 && left4.roomId === roomId4, JSON.stringify(left4));
 
-  // (10) abuse message -> banned + partner-left
+  // (10) abuse: 1st offense = sender-only warn + relay block (room stays open),
+  // 2nd offense = real 1-hour ban + partner-left
   const pairAP2 = waitFor(A, 'paired');
   const pairCP2 = waitFor(C, 'paired');
   A.emit('find', { self: 'male', want: 'female' });
@@ -400,17 +401,51 @@ async function main() {
   assertCond('10a. A+C paired again', pA3 && pC3 && pA3.roomId === pC3.roomId, 'A=' + JSON.stringify(pA3) + ' C=' + JSON.stringify(pC3));
   const roomId3 = pA3.roomId;
 
+  let cSawAbuse = false;
+  const cAbuseHandler = () => { cSawAbuse = true; };
+  C.on('msg', cAbuseHandler);
+  let cLeftEarly = false;
+  const cLeftEarlyHandler = () => { cLeftEarly = true; };
+  C.on('partner-left', cLeftEarlyHandler);
+  const warnP = waitFor(A, 'msg-blocked');
+  A.emit('msg', { roomId: roomId3, text: 'tui ekta ' + abuseWord });
+  const warn = await warnP;
+  await sleep(400);
+  C.off('msg', cAbuseHandler);
+  C.off('partner-left', cLeftEarlyHandler);
+  assertCond(
+    '10b. 1st abusive msg -> A gets msg-blocked community-guidelines notice',
+    warn && warn.notice === 'Your message was blocked for violating the community guidelines. Sending another abusive message will ban you from messaging for 1 hour.',
+    JSON.stringify(warn)
+  );
+  assertCond('10c. 1st abusive msg NOT relayed to C within 400ms', !cSawAbuse, 'seen=' + cSawAbuse);
+  assertCond('10d. 1st offense does NOT fire partner-left within 400ms', !cLeftEarly, 'seen=' + cLeftEarly);
+
+  const stillP = waitFor(C, 'msg');
+  A.emit('msg', { roomId: roomId3, text: 'still here' });
+  const still = await stillP;
+  assertCond('10e. pair stays open after warning: normal msg still relays', still && still.text === 'still here' && still.roomId === roomId3, JSON.stringify(still));
+
   const bannedP = waitFor(A, 'banned');
   const left3P = waitFor(C, 'partner-left');
-  A.emit('msg', { roomId: roomId3, text: 'tui ekta ' + abuseWord });
+  A.emit('msg', { roomId: roomId3, text: abuseWord + ' again ' + abuseWord });
   const banned = await bannedP;
   const left3 = await left3P;
   assertCond(
-    '10b. A banned on abuse msg (until>now, minutes=10)',
-    banned && typeof banned.until === 'number' && banned.until > Date.now() && banned.minutes === 10 && banned.notice === 'You are blocked for 10 minutes due to abusive language. Penalties increase with each offense.',
+    '10f. 2nd abusive msg -> A banned ~1h',
+    banned && typeof banned.until === 'number' && Math.abs(banned.until - (Date.now() + 60 * 60 * 1000)) < 5000 && banned.notice === 'You are banned from messaging for 1 hour due to repeated abusive language.',
     JSON.stringify(banned)
   );
-  assertCond('10c. C gets partner-left', left3 && left3.roomId === roomId3, JSON.stringify(left3));
+  assertCond('10g. C gets partner-left on the 1h ban', left3 && left3.roomId === roomId3, JSON.stringify(left3));
+
+  const bannedSendP = waitFor(A, 'banned');
+  A.emit('msg', { roomId: roomId3, text: 'hello?' });
+  const bannedSend = await bannedSendP;
+  assertCond(
+    '10h. further send while banned -> banned again with remaining-time notice',
+    bannedSend && bannedSend.until === banned.until && bannedSend.notice === 'You are banned from messaging. Remaining time is shown below.',
+    JSON.stringify(bannedSend)
+  );
 
   // (11) A reconnects -> find -> banned again
   A.disconnect();
@@ -421,6 +456,53 @@ async function main() {
   A2.emit('find', { self: 'male', want: 'female' });
   const bannedAgain = await bannedAgainP;
   assertCond('11. A reconnect + find -> banned again', bannedAgain && typeof bannedAgain.until === 'number' && bannedAgain.until > Date.now() && bannedAgain.notice === 'You are temporarily blocked due to abusive language or a report', JSON.stringify(bannedAgain));
+
+  // (11b) marketing + contact: sender-only msg-blocked notices, never relayed, never banned
+  const D = await connectClient('sessD4444', '10.0.0.4');
+  D.sessionKeyLabel = 'D';
+  const pairDP = waitFor(D, 'paired');
+  const pairCP4 = waitFor(C, 'paired');
+  D.emit('find', { self: 'male', want: 'female' });
+  C.emit('find', { self: 'female', want: 'male' });
+  const [pD, pC5] = await Promise.all([pairDP, pairCP4]);
+  assertCond('11b-0. C+D paired for marketing/contact tests', pD && pC5 && pD.roomId === pC5.roomId, 'D=' + JSON.stringify(pD) + ' C=' + JSON.stringify(pC5));
+  const roomId5 = pD.roomId;
+
+  let cSawMkt = false;
+  const cMktHandler = () => { cSawMkt = true; };
+  C.on('msg', cMktHandler);
+  const mktBlockedP = waitFor(D, 'msg-blocked');
+  D.emit('msg', { roomId: roomId5, text: 'Buy now, best price!' });
+  const mktBlocked = await mktBlockedP;
+  await sleep(400);
+  C.off('msg', cMktHandler);
+  assertCond(
+    '11b-1. marketing msg -> D gets msg-blocked marketing notice',
+    mktBlocked && mktBlocked.notice === 'Your message was blocked: promotional or marketing content is not allowed here.',
+    JSON.stringify(mktBlocked)
+  );
+  assertCond('11b-2. marketing msg NOT relayed to C within 400ms', !cSawMkt, 'seen=' + cSawMkt);
+
+  const contactBlockedP = waitFor(D, 'msg-blocked');
+  D.emit('msg', { roomId: roomId5, text: 'add me https://bit.ly/deal or whatsapp me' });
+  const contactBlocked = await contactBlockedP;
+  assertCond(
+    '11b-3. contact/link msg -> D gets msg-blocked contact notice',
+    contactBlocked && contactBlocked.notice === 'Your message was blocked: sharing links, phone numbers, or contact details is not allowed here.',
+    JSON.stringify(contactBlocked)
+  );
+
+  const normalP = waitFor(C, 'msg');
+  D.emit('msg', { roomId: roomId5, text: 'ok normal message' });
+  const normal = await normalP;
+  assertCond('11b-4. after blocks normal msg still relays (blocks never ban)', normal && normal.text === 'ok normal message', JSON.stringify(normal));
+
+  const left5P = waitFor(C, 'partner-left');
+  D.emit('skip', { roomId: roomId5 });
+  const left5 = await left5P;
+  assertCond('11b-5. D skip closes test pair', left5 && left5.roomId === roomId5, JSON.stringify(left5));
+  D.disconnect();
+  await sleep(100);
 
   // (12) /api/online counts sane
   const onlineRes = await fetch('http://localhost:3999/api/online');
