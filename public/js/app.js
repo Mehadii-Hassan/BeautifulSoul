@@ -938,7 +938,12 @@
     if (!b) return;
     b.classList.toggle('active', !!on);
     var label = byId('voiceBtnLabel');
-    if (label) label.textContent = on ? VOICE_BTN_ACTIVE_LABEL : VOICE_BTN_LABEL;
+    if (label) {
+      var full = label.querySelector('.call-label-full');
+      var short = label.querySelector('.call-label-short');
+      if (full) full.textContent = on ? VOICE_BTN_ACTIVE_LABEL : VOICE_BTN_LABEL;
+      if (short) short.textContent = on ? VOICE_BTN_ACTIVE_LABEL : 'Call';
+    }
     var name = on ? 'Voice call active' : VOICE_BTN_LABEL;
     b.setAttribute('aria-label', name);
     b.setAttribute('title', name);
@@ -1642,6 +1647,18 @@
       });
       input.addEventListener('input', onInputTyping);
       input.addEventListener('input', autoGrowInput);
+    }
+    var chips = document.querySelectorAll('.chat-chip');
+    for (var i = 0; i < chips.length; i++) {
+      (function (chip) {
+        chip.addEventListener('click', function () {
+          if (appState !== 'paired' || !roomId) return;
+          var chipInput = byId('msgInput');
+          if (!chipInput) return;
+          chipInput.value = chip.getAttribute('data-starter') || chip.textContent;
+          sendMessage();
+        });
+      })(chips[i]);
     }
     var replyCancel = byId('replyCancelBtn');
     if (replyCancel) {

@@ -124,7 +124,15 @@
           </div>
         </div>
         <div class="chat-area" id="chatArea" role="log" aria-live="polite">
-          <div class="chat-empty" id="chatEmpty"><p>Say hello to your BeautifulSoul</p></div>
+          <div class="chat-empty" id="chatEmpty">
+            <p>Say hello to your BeautifulSoul</p>
+            <div class="chat-chips" role="group" aria-label="Conversation starters">
+              <button type="button" class="chat-chip" data-starter="What's on your mind today?">What's on your mind today?</button>
+              <button type="button" class="chat-chip" data-starter="Best song right now?">Best song right now?</button>
+              <button type="button" class="chat-chip" data-starter="Quick 2-min vibe check?">Quick 2-min vibe check?</button>
+            </div>
+            <p class="chat-ephemeral-note">Messages vanish when you leave.</p>
+          </div>
         </div>
         <div class="typing-strip" id="typingStrip">
           <span class="typing-text">BeautifulSoul is typing</span>
@@ -142,7 +150,7 @@
           <button type="button" class="call-btn" id="voiceBtn" aria-label="Call BeautifulSoul" title="Call BeautifulSoul">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
             <span class="call-dot" aria-hidden="true"></span>
-            <span class="call-label" id="voiceBtnLabel">Call BeautifulSoul</span>
+            <span class="call-label" id="voiceBtnLabel"><span class="call-label-full">Call BeautifulSoul</span><span class="call-label-short">Call</span></span>
           </button>
           <button type="button" class="send-btn" id="sendBtn" aria-label="Send" title="Send">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
