@@ -283,7 +283,10 @@
     var empty = byId('chatEmpty');
     if (empty) empty.hidden = true;
     var row = document.createElement('div');
-    row.className = opts && opts.danger ? 'sys-msg danger' : 'sys-msg';
+    var cls = 'sys-msg';
+    if (opts && opts.danger) cls += ' danger';
+    else if (opts && opts.warn) cls += ' warn';
+    row.className = cls;
     row.textContent = text || 'BeautifulSoul left the chat';
     area.appendChild(row);
     if (nearBottom) scrollToChatBottom(true);
@@ -422,6 +425,14 @@
     b.classList.add('delivered');
     var label = b._deliveryLabel;
     if (label) label.textContent = 'Sent';
+  }
+
+  function markMsgSeen(msgId) {
+    markMsgDelivered(msgId);
+    var b = findBubble(msgId);
+    if (!b || !b.classList.contains('mine')) return;
+    b.classList.add('seen');
+    if (b._deliveryLabel) b._deliveryLabel.textContent = 'Seen';
   }
 
   function clearPendingDeliveries() {
@@ -1532,10 +1543,17 @@
         reply = { id: p.replyTo.id, text: typeof p.replyTo.text === 'string' ? p.replyTo.text : '' };
       }
       appendBubble(String(p.text), false, msgId, reply);
+      if (msgId && socket) socket.emit('msg-seen', { roomId: roomId, id: msgId });
     });
     socket.on('msg-sent', function (p) {
       if (!p || typeof p.id !== 'string' || !p.id) return;
       markMsgDelivered(p.id);
+    });
+    socket.on('msg-seen', function (p) {
+      if (!p || typeof p.id !== 'string' || !p.id) return;
+      if (appState !== 'paired' || !roomId) return;
+      if (p.roomId && roomId && p.roomId !== roomId) return;
+      markMsgSeen(p.id);
     });
     socket.on('reaction', function (p) {
       if (!p || typeof p.msgId !== 'string' || !p.msgId) return;
@@ -1572,8 +1590,13 @@
         setState('searching');
         emitFind();
       } else {
+        var leftReason = p && typeof p.reason === 'string' ? p.reason : 'left';
         enterPartnerLeftState();
-        appendSystemNotice('BeautifulSoul left the chat', { danger: true });
+        if (leftReason === 'connection') {
+          appendSystemNotice('BeautifulSoul seems to have a connection issue...', { warn: true });
+        } else {
+          appendSystemNotice('BeautifulSoul left the chat', { danger: true });
+        }
       }
     });
     socket.on('banned', function (p) {

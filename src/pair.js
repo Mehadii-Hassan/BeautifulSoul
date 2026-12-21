@@ -185,7 +185,7 @@ function createPairNamespace(io) {
 
       const partnerId = pair.a === socket.id ? pair.b : pair.a;
       const partner = liveSocket(partnerId);
-      if (partner) partner.emit('partner-left', { roomId });
+      if (partner) partner.emit('partner-left', { roomId, reason: 'left' });
       closePair(roomId);
     });
 
@@ -222,7 +222,7 @@ function createPairNamespace(io) {
           });
           const partnerId = pair.a === socket.id ? pair.b : pair.a;
           const partner = liveSocket(partnerId);
-          if (partner) partner.emit('partner-left', { roomId });
+          if (partner) partner.emit('partner-left', { roomId, reason: 'left' });
           closePair(roomId);
         } else {
           socket.emit('msg-blocked', { notice: moderation.NOTICE_ABUSE_WARN });
@@ -261,6 +261,18 @@ function createPairNamespace(io) {
         partner.emit('msg', msgPayload);
         socket.emit('msg-sent', { id });
       }
+    });
+
+    socket.on('msg-seen', (payload) => {
+      const body = payload || {};
+      const roomId = body.roomId;
+      const id = body.id;
+      if (typeof roomId !== 'string' || typeof id !== 'string' || !id || id.length > 64) return;
+      const pair = pairs.get(roomId);
+      if (!pair || (pair.a !== socket.id && pair.b !== socket.id)) return;
+      const partnerId = pair.a === socket.id ? pair.b : pair.a;
+      const partner = liveSocket(partnerId);
+      if (partner) partner.emit('msg-seen', { id });
     });
 
     socket.on('react', (payload) => {
@@ -416,7 +428,7 @@ function createPairNamespace(io) {
 
       partner.emit('banned', { until, seconds, notice: REPORT_BAN_NOTICE });
       closePair(roomId);
-      partner.emit('partner-left', { roomId });
+      partner.emit('partner-left', { roomId, reason: 'left' });
 
       if (typeof ack === 'function') ack({ ok: true, notice: REPORT_ACK_NOTICE });
     });
@@ -429,7 +441,7 @@ function createPairNamespace(io) {
         if (pair) {
           const partnerId = pair.a === socket.id ? pair.b : pair.a;
           const partner = liveSocket(partnerId);
-          if (partner) partner.emit('partner-left', { roomId });
+          if (partner) partner.emit('partner-left', { roomId, reason: 'connection' });
         }
         closePair(roomId);
       }

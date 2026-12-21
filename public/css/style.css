@@ -732,6 +732,14 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--danger);
 }
 
+.sys-msg.warn {
+  color: #fbbf24;
+}
+
+[data-theme="light"] .sys-msg.warn {
+  color: #b45309;
+}
+
 @keyframes sys-fade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1329,6 +1337,10 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--muted);
 }
 
+.bubble.seen .delivery-label {
+  color: var(--accent);
+}
+
 /* ---------- Reconnect banner ---------- */
 
 .conn-banner {
@@ -1832,6 +1844,16 @@ body.chat-shell .rules-block { display: none; }
     flex-direction: column;
     gap: 12px;
   }
+
+  .chat-head-actions { gap: 6px; }
+
+  .chat-head-actions .report-header-btn,
+  .chat-head-actions .btn-home,
+  .chat-head-actions .btn-next {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
 
   .chat-input { gap: 6px; }
 

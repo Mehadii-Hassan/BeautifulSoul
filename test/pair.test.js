@@ -183,6 +183,17 @@ async function main() {
   assertCond('2g. A receives msg-sent {id} matching its message id', msgSent && msgSent.id === 'cafe1234abcd', JSON.stringify(msgSent));
   assertCond('2g-e. B still receives the msg exactly once', bSawAckMsg, 'seen=' + bSawAckMsg);
 
+  // (2h) read receipt: B emits msg-seen -> A receives msg-seen {id}
+  const seenId = 'beefcafe5678';
+  const seenAckP = waitFor(A, 'msg-seen', 3000, (m) => m && m.id === seenId);
+  const seenTargetP = waitFor(B, 'msg', 3000, (m) => m && m.id === seenId);
+  A.emit('msg', { roomId, text: 'seen test', id: seenId });
+  const seenTarget = await seenTargetP;
+  assertCond('2h-0. seen-test msg relayed with id', seenTarget && seenTarget.id === seenId, JSON.stringify(seenTarget));
+  B.emit('msg-seen', { roomId, id: seenId });
+  const seenAck = await seenAckP;
+  assertCond('2h. B msg-seen -> A receives msg-seen {id}', seenAck && seenAck.id === seenId, JSON.stringify(seenAck));
+
   // (3c) reactions: react, live counts, own flag, remove, invalid input
   const reactTargetP = waitFor(A, 'msg', 3000, (m) => m && m.text === 'react to me');
   B.emit('msg', { roomId, text: 'react to me' });
@@ -360,7 +371,7 @@ async function main() {
   const left2P = waitFor(C, 'partner-left');
   A.emit('skip', { roomId: roomId2 });
   const left2 = await left2P;
-  assertCond('9. A skip -> C partner-left', left2 && left2.roomId === roomId2, JSON.stringify(left2));
+  assertCond('9. A skip -> C partner-left (reason left)', left2 && left2.roomId === roomId2 && left2.reason === 'left', JSON.stringify(left2));
 
   const pairAP3 = waitFor(A, 'paired');
   const pairCP3 = waitFor(C, 'paired');
@@ -555,9 +566,26 @@ async function main() {
   const [pM1, pF2] = await Promise.all([pairM1, pairF2]);
   assertCond('13d. cross pair works: M1 (male, wants female) + F2 (female, wants male)', pM1 && pF2 && pM1.roomId === pF2.roomId, 'M1=' + JSON.stringify(pM1) + ' F2=' + JSON.stringify(pF2));
 
-  const leftF2 = waitFor(F2, 'partner-left');
+  const leftF2P = waitFor(F2, 'partner-left');
   M1.emit('skip', { roomId: pM1.roomId });
-  await leftF2;
+  const leftF2 = await leftF2P;
+  assertCond('13d-e. skip reason is left', leftF2 && leftF2.reason === 'left', JSON.stringify(leftF2));
+
+  // (13e) abrupt disconnect -> partner-left with reason 'connection'
+  const pairM2 = waitFor(M1, 'paired');
+  const pairF3 = waitFor(F2, 'paired');
+  M1.emit('find', { self: 'male', want: 'female' });
+  F2.emit('find', { self: 'female', want: 'male' });
+  const [pM2, pF3] = await Promise.all([pairM2, pairF3]);
+  assertCond('13e-0. M1+F2 paired for disconnect test', pM2 && pF3 && pM2.roomId === pF3.roomId, '');
+  const connLeftP = waitFor(M1, 'partner-left');
+  F2.disconnect();
+  const connLeft = await connLeftP;
+  assertCond(
+    '13e. abrupt disconnect -> partner-left reason connection',
+    connLeft && connLeft.roomId === pM2.roomId && connLeft.reason === 'connection',
+    JSON.stringify(connLeft)
+  );
   [A2, B, C, M1, F1, F2].forEach((s) => s.disconnect());
   await sleep(100);
 
