@@ -41,6 +41,8 @@
   var replyTo = null;
   var replyDragPid = null;
   var swipeGuard = 0;
+  var pendingDeliveries = {};
+  var SENT_FALLBACK_MS = 3000;
 
   // == Helpers ==
   function byId() {
@@ -199,7 +201,7 @@
       strip.className = 'typing-strip';
       var txt = document.createElement('span');
       txt.className = 'typing-text';
-      txt.textContent = 'BeautifulSoul is typing';
+      txt.textContent = 'BeautifulSoul is typing\u2026';
       var dots = document.createElement('span');
       dots.className = 'typing-dots';
       for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
@@ -260,6 +262,7 @@
     if (!area) return;
     closeReactionPicker();
     resetReplyTo();
+    clearPendingDeliveries();
     var stale = area.querySelectorAll('.bubble, .reactions-row, .sys-msg');
     for (var i = 0; i < stale.length; i++) {
       if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
@@ -408,6 +411,26 @@
     return null;
   }
 
+  function markMsgDelivered(msgId) {
+    if (pendingDeliveries[msgId]) {
+      clearTimeout(pendingDeliveries[msgId]);
+      delete pendingDeliveries[msgId];
+    }
+    var b = findBubble(msgId);
+    if (!b || !b.classList.contains('mine')) return;
+    b.classList.remove('pending');
+    b.classList.add('delivered');
+    var label = b._deliveryLabel;
+    if (label) label.textContent = 'Sent';
+  }
+
+  function clearPendingDeliveries() {
+    for (var k in pendingDeliveries) {
+      if (pendingDeliveries[k]) clearTimeout(pendingDeliveries[k]);
+      delete pendingDeliveries[k];
+    }
+    pendingDeliveries = {};
+  }
   function closeReactionPicker() {
     openPickerMsgId = null;
     var area = byId('chatArea');
@@ -777,20 +800,40 @@
     var outPayload = { roomId: roomId, text: text, id: msgId };
     if (replyPayload) outPayload.replyTo = replyPayload;
     if (socket) socket.emit('msg', outPayload);
+    var bubbleSent = findBubble(msgId);
+    if (bubbleSent && bubbleSent.classList.contains('mine')) {
+      bubbleSent.classList.add('pending');
+      var sendLabel = document.createElement('span');
+      sendLabel.className = 'delivery-label';
+      sendLabel.textContent = 'Sending';
+      if (bubbleSent.parentNode) bubbleSent.parentNode.insertBefore(sendLabel, bubbleSent.nextSibling);
+      bubbleSent._deliveryLabel = sendLabel;
+      pendingDeliveries[msgId] = setTimeout(function () { markMsgDelivered(msgId); }, SENT_FALLBACK_MS);
+    }
     resetReplyTo();
   }
 
   // == Report ==
   var REPORT_ACK_MS = 8000;
+  var REPORT_DEFAULT_REASON = 'Abusive language';
   var REPORT_FAIL_MSG = 'Report could not be sent \u2014 please try again';
   var REPORT_OK_FALLBACK = 'Report submitted \u2014 saved for review';
 
   function closeReportPopover() {
     var reason = byId('reportReason');
-    if (reason) {
-      reason.value = '';
-      reason.hidden = true;
-    }
+    if (reason) reason.value = '';
+    var modal = byId('reportModal');
+    if (modal) modal.classList.remove('visible');
+  }
+
+  function openReportModal() {
+    if (appState !== 'paired' || !roomId) return;
+    closeRulesModal(false);
+    var modal = byId('reportModal');
+    if (!modal) return;
+    modal.classList.add('visible');
+    var reason = byId('reportReason');
+    if (reason) reason.focus();
   }
 
   function emitReport(reason, onOk) {
@@ -933,20 +976,44 @@
     if (socket && roomId) socket.emit('voice-end', { roomId: roomId });
   }
 
+  function renderVoiceBtnLabel() {
+    var b = byId('voiceBtn');
+    if (!b) return;
+    var label = byId('voiceBtnLabel');
+    var full = label ? label.querySelector('.call-label-full') : null;
+    var short = label ? label.querySelector('.call-label-short') : null;
+    var name;
+    if (b.classList.contains('pending')) {
+      if (full) full.textContent = 'Calling\u2026';
+      if (short) short.textContent = 'Calling\u2026';
+      name = 'Calling \u2014 waiting for acceptance';
+    } else if (b.classList.contains('active')) {
+      if (full) full.textContent = VOICE_BTN_ACTIVE_LABEL;
+      if (short) short.textContent = VOICE_BTN_ACTIVE_LABEL;
+      name = 'Voice call active';
+    } else {
+      if (full) full.textContent = VOICE_BTN_LABEL;
+      if (short) short.textContent = 'Call';
+      name = VOICE_BTN_LABEL;
+    }
+    b.setAttribute('aria-label', name);
+    b.setAttribute('title', name);
+  }
+
   function setVoiceBtnActive(on) {
     var b = byId('voiceBtn');
     if (!b) return;
+    b.classList.remove('pending');
     b.classList.toggle('active', !!on);
-    var label = byId('voiceBtnLabel');
-    if (label) {
-      var full = label.querySelector('.call-label-full');
-      var short = label.querySelector('.call-label-short');
-      if (full) full.textContent = on ? VOICE_BTN_ACTIVE_LABEL : VOICE_BTN_LABEL;
-      if (short) short.textContent = on ? VOICE_BTN_ACTIVE_LABEL : 'Call';
-    }
-    var name = on ? 'Voice call active' : VOICE_BTN_LABEL;
-    b.setAttribute('aria-label', name);
-    b.setAttribute('title', name);
+    renderVoiceBtnLabel();
+  }
+
+  function setVoiceBtnPending() {
+    var b = byId('voiceBtn');
+    if (!b) return;
+    b.classList.remove('active');
+    b.classList.add('pending');
+    renderVoiceBtnLabel();
   }
 
   function webrtcCleanup() {
@@ -1055,6 +1122,7 @@
         }
         localStream = stream;
         voicePending = true;
+        setVoiceBtnPending();
         if (socket) socket.emit('voice-request', { roomId: roomId });
         startVoiceWait(30000, VOICE_NO_REQUEST_MSG);
       })
@@ -1081,6 +1149,7 @@
       return;
     }
     voicePending = true;
+    setVoiceBtnPending();
     getMic()
       .then(function (stream) {
         if (appState !== 'paired' || !roomId) {
@@ -1415,14 +1484,18 @@
       return false;
     }
     socket = io({ auth: { sessionKey: sessionKey } });
-    socket.on('connect', function () {});
+    socket.on('connect', function () {
+      var banner = byId('connBanner');
+      if (banner) banner.hidden = true;
+    });
     socket.on('disconnect', function () {
       webrtcCleanup();
       roomId = null;
       autoFind = false;
       resetTypingState();
       setState('idle');
-      toast('Connection lost');
+      var banner = byId('connBanner');
+      if (banner) banner.hidden = false;
     });
     socket.on('online', function (p) {
       if (p) setOnline(p.count);
@@ -1459,6 +1532,10 @@
         reply = { id: p.replyTo.id, text: typeof p.replyTo.text === 'string' ? p.replyTo.text : '' };
       }
       appendBubble(String(p.text), false, msgId, reply);
+    });
+    socket.on('msg-sent', function (p) {
+      if (!p || typeof p.id !== 'string' || !p.id) return;
+      markMsgDelivered(p.id);
     });
     socket.on('reaction', function (p) {
       if (!p || typeof p.msgId !== 'string' || !p.msgId) return;
@@ -1670,17 +1747,24 @@
         if (inp) inp.focus();
       });
     }
-    var reportLink = byId('reportLink');
-    var reportReason = byId('reportReason');
-    if (reportLink && reportReason) {
-      reportLink.addEventListener('click', function (e) {
-        e.preventDefault();
-        reportReason.hidden = !reportReason.hidden;
+    var reportHeaderBtn = byId('reportHeaderBtn');
+    if (reportHeaderBtn) reportHeaderBtn.addEventListener('click', openReportModal);
+    var reportClose = byId('reportClose');
+    if (reportClose) reportClose.addEventListener('click', closeReportPopover);
+    var reportCancel = byId('reportCancel');
+    if (reportCancel) reportCancel.addEventListener('click', closeReportPopover);
+    var reportModal = byId('reportModal');
+    if (reportModal) {
+      reportModal.addEventListener('click', function (e) {
+        if (e.target === reportModal) closeReportPopover();
       });
-      reportReason.addEventListener('change', function () {
-        var v = reportReason.value || '';
-        if (!v) return;
-        sendReportChoice(v);
+    }
+    var reportSubmit = byId('reportSubmit');
+    if (reportSubmit) {
+      reportSubmit.addEventListener('click', function () {
+        var reason = byId('reportReason');
+        var v = reason ? reason.value : '';
+        sendReportChoice(v || REPORT_DEFAULT_REASON);
       });
     }
     document.addEventListener('keydown', function (e) {
@@ -1688,6 +1772,7 @@
         pendingFind = null;
         closeGenderModal();
         closeRulesModal(true);
+        closeReportPopover();
         closeReactionPicker();
       }
     });

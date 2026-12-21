@@ -1137,6 +1137,33 @@ button { font-family: inherit; cursor: pointer; }
 .btn-next svg { width: 17px; height: 17px; flex: none; }
 
 .btn-home svg { width: 16px; height: 16px; flex: none; }
+.report-header-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-btn);
+  transition: color var(--t-fast) ease, background var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+
+.report-header-btn:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--hover-tint);
+  border-color: var(--border-strong);
+}
+
+.report-header-btn:active:not(:disabled) { transform: scale(0.98); }
+
+.report-header-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .chat-input {
   position: relative;
@@ -1291,42 +1318,42 @@ button { font-family: inherit; cursor: pointer; }
 
 .send-btn svg { width: 19px; height: 19px; }
 
-.report-row {
+/* ---------- Sent receipts / delivery label ---------- */
+
+.delivery-label {
+  align-self: flex-end;
+  flex: none;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: right;
+  color: var(--muted);
+}
+
+/* ---------- Reconnect banner ---------- */
+
+.conn-banner {
   width: 100%;
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+  padding: 6px 12px;
   font-size: 12.5px;
-  color: var(--muted);
-}
-
-.report-row .link {
-  font-size: 12.5px;
-  color: var(--muted);
-  padding: 14px 10px;
-  margin: -14px -10px;
-}
-
-.report-row .link:hover { color: var(--accent); }
-
-.report-row select {
-  max-width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  font-family: inherit;
-  font-size: 12.5px;
-  color: var(--text);
-  background: var(--card-2);
-  border: 1px solid var(--border);
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--danger);
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.35);
   border-radius: var(--r-btn);
 }
 
+[data-theme="light"] .conn-banner {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.3);
+}
 /* ---------- Partner left ---------- */
 
 .chat-card.partner-left .chat-input,
-.chat-card.partner-left .report-row,
 .chat-card.partner-left .voice-panel {
   opacity: 0.55;
   pointer-events: none;
@@ -1639,6 +1666,63 @@ button { font-family: inherit; cursor: pointer; }
   width: min(460px, 100%);
 }
 
+/* Report confirmation modal */
+.report-card {
+  width: min(420px, 100%);
+}
+
+.report-card select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--card-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-btn);
+}
+
+.report-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.report-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.report-submit {
+  padding: 12px 22px;
+  background: var(--danger-btn);
+  border-color: var(--danger-btn);
+  color: #ffffff;
+}
+
+.report-submit:hover:not(:disabled) {
+  background: var(--danger-btn-hover);
+  border-color: var(--danger-btn-hover);
+}
+
+.report-submit:active:not(:disabled) { transform: scale(0.98); }
+
+.report-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 /* ---------- Toast ---------- */
 
 .toast {
@@ -1716,8 +1800,7 @@ body.chat-shell .rules-block { display: none; }
 
   body.chat-shell .footer { display: none; }
 
-  body.chat-shell .chat-input,
-  body.chat-shell .report-row { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body.chat-shell .chat-input { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
   .footer { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
 

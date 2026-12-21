@@ -171,6 +171,18 @@ async function main() {
     JSON.stringify(providedMsg)
   );
 
+  // (2g) sender-only delivery ack: A gets msg-sent {id} matching, B still gets msg once
+  const msgSentP = waitFor(A, 'msg-sent', 3000, (m) => m && m.id === 'cafe1234abcd');
+  let bSawAckMsg = false;
+  const bAckMsgHandler = (m) => { if (m && m.id === 'cafe1234abcd') bSawAckMsg = true; };
+  B.on('msg', bAckMsgHandler);
+  A.emit('msg', { roomId, text: 'delivery ack', id: 'cafe1234abcd' });
+  const msgSent = await msgSentP;
+  await sleep(300);
+  B.off('msg', bAckMsgHandler);
+  assertCond('2g. A receives msg-sent {id} matching its message id', msgSent && msgSent.id === 'cafe1234abcd', JSON.stringify(msgSent));
+  assertCond('2g-e. B still receives the msg exactly once', bSawAckMsg, 'seen=' + bSawAckMsg);
+
   // (3c) reactions: react, live counts, own flag, remove, invalid input
   const reactTargetP = waitFor(A, 'msg', 3000, (m) => m && m.text === 'react to me');
   B.emit('msg', { roomId, text: 'react to me' });

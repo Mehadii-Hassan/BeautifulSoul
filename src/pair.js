@@ -259,6 +259,7 @@ function createPairNamespace(io) {
         const msgPayload = { roomId, text, at: Date.now(), id };
         if (replyTo) msgPayload.replyTo = replyTo;
         partner.emit('msg', msgPayload);
+        socket.emit('msg-sent', { id });
       }
     });
 
