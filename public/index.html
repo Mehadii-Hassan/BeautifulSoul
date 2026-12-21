@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>Beautiful Soul — Talk with a random Beautiful Soul</title>
+  <title>Beautiful Soul</title>
   <meta name="description" content="Be BeautifulSoul for another BeautifulSoul — random voice and text chat, no signup, no names. 18+.">
   <link rel="canonical" href="https://beautiful-soul.onrender.com/">
   <meta property="og:type" content="website">
@@ -91,8 +91,13 @@
     <section id="state-idle" class="state visible">
       <div class="hero">
         <h1 id="heroTitle" class="hero-title">Be <span class="brand-accent">BeautifulSoul</span> for another <span class="brand-accent">BeautifulSoul</span></h1>
+        <p class="self-gender" id="selfGenderRow" hidden>
+          <span>I am:</span>
+          <span id="selfGenderLabel">&mdash;</span>
+          <a class="link" id="changeGenderLink" href="#">change</a>
+        </p>
         <div class="find-chip-wrap">
-          <span class="find-chip">Find Your Soulmate</span>
+          <span class="find-chip">Meet a BeautifulSoul</span>
           <span class="find-chip-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
         </div>
         <div class="hero-stats">
@@ -100,26 +105,18 @@
             <button type="button" class="btn btn-primary" id="findMaleBtn" data-gender="male">Male Soul</button>
             <button type="button" class="btn btn-primary" id="findFemaleBtn" data-gender="female">Female Soul</button>
           </div>
-          <p class="self-gender" id="selfGenderRow" hidden>
-            <span>I am:</span>
-            <span id="selfGenderLabel">&mdash;</span>
-            <a class="link" id="changeGenderLink" href="#">change</a>
-          </p>
         </div>
       </div>
 
       <section id="rules" class="rules-block" aria-label="Rules">
-        <h2 class="rules-heading">Rules</h2>
-        <ul class="rules-list">
-          <li>Nothing you send is saved &mdash; chats vanish when you both leave.</li>
-          <li>18+ only. If you are younger, please leave.</li>
-          <li>Be respectful &mdash; no harassment, threats, or hate.</li>
-          <li>No sexual content.</li>
-          <li>No phone numbers, links, or social media.</li>
-          <li>No ads, selling, or scams. Nothing illegal.</li>
-          <li>Humans only &mdash; no bots or AI agents.</li>
-          <li>Report rule breakers &mdash; every report is reviewed.</li>
-        </ul>
+        <p class="rules-strip">
+          <span>100% Anonymous</span>
+          <span class="rules-dot" aria-hidden="true">•</span>
+          <span>18+ Only</span>
+          <span class="rules-dot" aria-hidden="true">•</span>
+          <span>Be Respectful</span>
+        </p>
+        <button type="button" class="btn btn-ghost rules-read-btn" id="readRulesBtn" aria-haspopup="dialog">Read Rules</button>
       </section>
     </section>
 
@@ -238,6 +235,22 @@
         <button type="button" class="rules-btn gender-btn" id="genderMale">I am Male</button>
         <button type="button" class="rules-btn gender-btn" id="genderFemale">I am Female</button>
       </div>
+    </div>
+  </div>
+  <div class="rules-modal" id="readRulesModal" role="dialog" aria-modal="true" aria-labelledby="readRulesTitle">
+    <div class="rules-card">
+      <button type="button" class="rules-close icon-btn" id="readRulesClose" aria-label="Close rules" title="Close rules">✕</button>
+      <h2 class="rules-title" id="readRulesTitle">Rules</h2>
+      <ul class="rules-list">
+        <li>Nothing you send is saved — chats vanish when you both leave.</li>
+        <li>18+ only. If you are younger, please leave.</li>
+        <li>Be respectful — no harassment, threats, or hate.</li>
+        <li>No sexual content.</li>
+        <li>No phone numbers, links, or social media.</li>
+        <li>No ads, selling, or scams. Nothing illegal.</li>
+        <li>Humans only — no bots or AI agents.</li>
+        <li>Report rule breakers — every report is reviewed.</li>
+      </ul>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

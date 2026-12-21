@@ -1282,6 +1282,7 @@
   }
 
   function openGenderModal() {
+    closeRulesModal(false);
     var modal = byId('genderModal');
     if (modal) modal.classList.add('visible');
   }
@@ -1289,6 +1290,26 @@
   function closeGenderModal() {
     var modal = byId('genderModal');
     if (modal) modal.classList.remove('visible');
+  }
+
+  // == Landing: rules modal ==
+  function openRulesModal() {
+    closeGenderModal();
+    var modal = byId('readRulesModal');
+    if (!modal) return;
+    modal.classList.add('visible');
+    var close = byId('readRulesClose');
+    if (close) close.focus();
+  }
+
+  function closeRulesModal(restoreFocus) {
+    var modal = byId('readRulesModal');
+    if (!modal || !modal.classList.contains('visible')) return;
+    modal.classList.remove('visible');
+    if (restoreFocus) {
+      var btn = byId('readRulesBtn');
+      if (btn) btn.focus();
+    }
   }
 
   function chooseGender(g) {
@@ -1572,6 +1593,16 @@
         openGenderModal();
       });
     }
+    var readRulesBtn = byId('readRulesBtn');
+    if (readRulesBtn) readRulesBtn.addEventListener('click', openRulesModal);
+    var readRulesClose = byId('readRulesClose');
+    if (readRulesClose) readRulesClose.addEventListener('click', function () { closeRulesModal(true); });
+    var readRulesModal = byId('readRulesModal');
+    if (readRulesModal) {
+      readRulesModal.addEventListener('click', function (e) {
+        if (e.target === readRulesModal) closeRulesModal(true);
+      });
+    }
     var cancel = byId('cancelBtn');
     if (cancel) cancel.addEventListener('click', onCancel);
     var next = byId('nextBtn');
@@ -1639,6 +1670,7 @@
       if (e.key === 'Escape' || e.keyCode === 27) {
         pendingFind = null;
         closeGenderModal();
+        closeRulesModal(true);
         closeReactionPicker();
       }
     });
